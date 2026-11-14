@@ -1,5 +1,9 @@
 # Vpnifi - Telegram VPN Seller Bot
 
+## Recognition & Contributions
+
+[![XERJ Corpus Contributor](https://hub.xerj.org/contributors/Arshia-Moghbel/badge.svg)](https://hub.xerj.org/contributors/Arshia-Moghbel)
+
 A production-oriented Telegram bot for selling and managing VPN subscriptions, built with Python and aiogram.
 
 Address: @Vpnifi26_bot
