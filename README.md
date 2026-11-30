@@ -295,9 +295,15 @@ The default local database URL is sqlite+aiosqlite:///vpnifi.db. This is not the
 ## GitHub Actions
 
 GitHub Actions verifies syntax and runs the isolated smoke tests. It does not
-start Telegram polling or use the production bot token: GitHub-hosted runners
-are temporary and a second polling process can conflict with the deployed bot.
-Run the bot through Docker Compose or a server deployment instead.
+start Telegram polling or use the production bot token.
+
+For a manual, temporary run, use **Actions → Run VPNifi temporarily → Run
+workflow** and select 5, 15, or 30 minutes. Add the `BOT_TOKEN` and `ADMIN_ID`
+repository secrets first; `PAYMENT_CARD`, `CARD_OWNER`, and `SUPPORT_USERNAME`
+remain optional. The runner's database is deleted when that run ends, so this
+mode is only suitable for demonstration or short-term use. Do not run it while
+the same token is polling from Docker or a server, because Telegram permits
+only one polling process per bot token.
 
 ## Project structure
 
