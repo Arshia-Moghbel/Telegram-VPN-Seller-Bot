@@ -2,11 +2,13 @@
 
 [![XERJ Corpus Contributor](https://hub.xerj.org/contributors/Arshia-Moghbel/badge.svg)](https://hub.xerj.org/contributors/Arshia-Moghbel)
 
-A Persian-language Telegram bot for selling and managing VPN subscriptions, built with Python, aiogram 3, and SQLAlchemy.
+A Persian/English Telegram bot for selling and managing VPN subscriptions, built with Python, aiogram 3, and SQLAlchemy.
 
 **Telegram bot:** [@Vpnifi26_bot](https://t.me/Vpnifi26_bot)
 
-> The bot's user-facing interface is currently in Persian.
+> On `/start`, the bot asks each user to choose Persian or English. It reads the
+> account's Telegram display name automatically and uses it in the welcome
+> message; it does not ask the user to provide a name.
 
 ## Overview
 
@@ -289,6 +291,13 @@ On Windows PowerShell, activate the virtual environment with:
 ~~~
 
 The default local database URL is sqlite+aiosqlite:///vpnifi.db. This is not the same file used by the standard Docker Compose setup.
+
+## GitHub Actions
+
+GitHub Actions verifies syntax and runs the isolated smoke tests. It does not
+start Telegram polling or use the production bot token: GitHub-hosted runners
+are temporary and a second polling process can conflict with the deployed bot.
+Run the bot through Docker Compose or a server deployment instead.
 
 ## Project structure
 

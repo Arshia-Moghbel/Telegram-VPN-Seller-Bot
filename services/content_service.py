@@ -8,8 +8,7 @@ from services.plan_duration import format_duration
 
 CONTENT_DEFAULTS = {
     "content_welcome": (
-        "سلام 👋\n\n"
-        "به VPNifi خوش آمدی.\n\n"
+        "به VPNifi خوش آمدید.\n\n"
         "از منوی زیر یک گزینه را انتخاب کن:"
     ),
     "content_blocked": "⛔ حساب شما مسدود شده است. برای پیگیری با پشتیبانی تماس بگیرید.",
@@ -87,6 +86,40 @@ CONTENT_DEFAULTS = {
     "content_receipt_received": "✅ رسید شما دریافت شد.\n\nدر حال بررسی توسط پشتیبانی است.",
     "content_order_not_found": "❌ سفارش پیدا نشد. لطفاً دوباره از بخش خرید اقدام کنید.",
     "content_receipt_image_only": "❌ لطفاً فقط تصویر رسید پرداخت را ارسال کنید.",
+}
+
+# Public English copy is kept in source instead of the Persian administrator
+# settings table.  The latter remains backwards compatible for existing
+# deployments and continues to be the source of truth for Persian copy.
+ENGLISH_CONTENT_DEFAULTS = {
+    "content_welcome": "Welcome to VPNifi.\n\nChoose an option from the menu below:",
+    "content_blocked": "⛔ Your account is blocked. Please contact support.",
+    "content_servers": "🌍 Servers\n\n🇩🇪 Germany — reliable for everyday use\n🇫🇮 Finland — suited to browsing and messaging\n🇹🇷 Türkiye — a closer option for lower latency\n\nYou can choose a server after receiving your configuration. Contact support for live availability or a recommendation.",
+    "content_guide_android": "🤖 Android connection guide\n\n1. Install the recommended app from a trusted store.\n2. Copy the received configuration or subscription link.\n3. Choose Import/Add in the app and enter the link.\n4. Select a server and tap Connect.\n\nSend support a screenshot if you see an error.",
+    "content_guide_ios": "🍎 iPhone and iPad connection guide\n\n1. Install an app compatible with your configuration from the App Store.\n2. Copy the subscription link or configuration.\n3. Choose Add/Import from clipboard in the app.\n4. Approve adding the VPN, then tap Connect.\n\nCheck your device settings if the VPN permission does not appear.",
+    "content_guide_windows": "🪟 Windows connection guide\n\n1. Install software compatible with your configuration.\n2. Import the configuration link or file.\n3. Select a server and click Connect.\n4. Open a website to confirm the connection.\n\nContact support if antivirus software blocks the app.",
+    "content_guide_macos": "💻 macOS connection guide\n\n1. Install an app compatible with your configuration.\n2. Import the subscription link or configuration.\n3. Approve the VPN permission when macOS requests it.\n4. Select a server and click Connect.\n\nFor permission errors, check the VPN section in macOS Settings.",
+    "content_guides_menu": "📖 Connection guides\n\nChoose your device:",
+    "content_support": "📞 Support\n\nMessage us for order follow-up, connection issues, or pre-purchase questions.",
+    "content_support_unavailable": "Support details have not been configured yet. Please try again later.",
+    "content_no_plans": "There are no active plans at the moment.",
+    "content_choose_plan": "🛒 Choose a plan:\n\n{plans}{coupon_note}",
+    "content_coupon_prompt": "Send your discount code, or type “cancel” to stop.",
+    "content_coupon_cancelled": "✅ Discount-code entry cancelled.",
+    "content_coupon_invalid": "❌ This discount code is invalid or has reached its limit.",
+    "content_coupon_applied": "✅ Discount code “{code}” applied.",
+    "content_coupon_active": "\n\n🎟 Active discount code: {code}",
+    "content_coupon_expired": "\n\n⚠️ This discount code is no longer valid.",
+    "content_payment_unavailable": "⚠️ Payments are not configured yet. Please try again later or contact support.",
+    "content_order_failed": "❌ We could not create your order. Please try again.",
+    "content_payment_details_missing": "⚠️ Payment-card details have not been configured yet.\n\n",
+    "content_order_created": "✅ Your order has been created.\n\n🆔 Order: #{order_id}\n📦 Plan: {plan_name}\n💰 Amount due: {price} toman\n🎟 Discount: {discount} toman\n\n{payment_details}Send a photo of your payment receipt after paying.",
+    "content_receipt_cancelled": "✅ Receipt upload cancelled. You can start again from the purchase section.",
+    "content_receipt_unavailable": "❌ This order can no longer receive a receipt. Please check its status.",
+    "content_receipt_forward_failed": "❌ We could not send your receipt to support. Please try again shortly.",
+    "content_receipt_received": "✅ Your receipt has been received.\n\nSupport is reviewing it.",
+    "content_order_not_found": "❌ Order not found. Please try again.",
+    "content_receipt_image_only": "❌ Please send only an image of the payment receipt.",
 }
 
 GUIDE_CONTENT_KEYS = {

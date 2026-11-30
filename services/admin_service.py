@@ -6,7 +6,7 @@ from config import settings
 from database.models import AdminSetting, Order, User
 from db import async_session
 from models.order_status import OrderStatus
-from services.content_service import CONTENT_DEFAULTS
+from services.content_service import CONTENT_DEFAULTS, ENGLISH_CONTENT_DEFAULTS
 
 
 PAYMENT_SETTING_DEFAULTS = {
@@ -38,6 +38,18 @@ UI_LABEL_DEFAULTS = {
     "ui_admin_broadcast": "📢 ارسال همگانی",
     "ui_admin_buttons": "🔘 تنظیم دکمه‌ها",
     "ui_admin_coupons": "🎟 کدهای تخفیف",
+}
+ENGLISH_UI_LABELS = {
+    "ui_public_buy": "🛒 Buy VPN",
+    "ui_public_servers": "🌍 Servers",
+    "ui_public_guides": "📖 Connection guides",
+    "ui_public_support": "📞 Support",
+    "ui_coupon_enter": "🎟 Enter discount code",
+    "ui_guide_android": "🤖 Android",
+    "ui_guide_ios": "🍎 iPhone / iPad",
+    "ui_guide_windows": "🪟 Windows",
+    "ui_guide_macos": "💻 Mac",
+    "ui_support_contact": "💬 Contact support",
 }
 EDITABLE_SETTING_DEFAULTS |= UI_LABEL_DEFAULTS
 
@@ -77,7 +89,9 @@ async def save_payment_setting(key: str, value: str) -> bool:
     return True
 
 
-async def get_content_settings() -> dict[str, str]:
+async def get_content_settings(language: str = "fa") -> dict[str, str]:
+    if language == "en":
+        return ENGLISH_CONTENT_DEFAULTS.copy()
     async with async_session() as session:
         rows = (
             await session.execute(
@@ -88,7 +102,9 @@ async def get_content_settings() -> dict[str, str]:
     return {key: saved_values.get(key, default) for key, default in CONTENT_DEFAULTS.items()}
 
 
-async def get_ui_labels() -> dict[str, str]:
+async def get_ui_labels(language: str = "fa") -> dict[str, str]:
+    if language == "en":
+        return UI_LABEL_DEFAULTS | ENGLISH_UI_LABELS
     async with async_session() as session:
         rows = (
             await session.execute(

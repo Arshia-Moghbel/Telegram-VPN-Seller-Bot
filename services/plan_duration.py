@@ -29,6 +29,12 @@ def parse_duration(value: str) -> tuple[float, str]:
     return amount, "hour" if unit in {"ساعت", "hour", "hours", "h"} else "month"
 
 
-def format_duration(amount: float, unit: str) -> str:
+def format_duration(amount: float, unit: str, language: str = "fa") -> str:
     amount_text = f"{amount:g}"
+    if language == "en":
+        if unit == "hour":
+            unit_label = "hour" if amount == 1 else "hours"
+        else:
+            unit_label = "month" if amount == 1 else "months"
+        return f"{amount_text} {unit_label}"
     return f"{amount_text} {'ساعت' if unit == 'hour' else 'ماه'}"

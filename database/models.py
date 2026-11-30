@@ -22,6 +22,11 @@ class User(Base):
         nullable=True
     )
 
+    # A short BCP 47 language tag selected by the user (currently ``fa`` or
+    # ``en``).  It is deliberately nullable so existing installations can be
+    # upgraded without inventing a preference for their current users.
+    language: Mapped[str | None] = mapped_column(String(5), nullable=True)
+
     created_at: Mapped[datetime] = mapped_column(
         DateTime,
         default=datetime.utcnow

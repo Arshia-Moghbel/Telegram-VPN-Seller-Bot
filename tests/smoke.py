@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import sys
 import tempfile
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -15,9 +16,11 @@ async def main() -> None:
 
         from database.models import Plan, User
         from db import async_session, create_db, engine
+        from handlers.start import welcome_heading
         from models.order_status import OrderStatus
         from services.admin_service import get_content_settings, save_payment_setting
         from services.coupon_service import create_coupon
+        from services.localization import get_user_language, set_user_language
         from services.order_service import create_order
 
         await create_db()
@@ -31,6 +34,12 @@ async def main() -> None:
             await session.commit()
             await session.refresh(plan)
             plan_id = plan.id
+
+        assert await set_user_language(10, "en")
+        assert await get_user_language(10) == "en"
+        assert (await get_content_settings("en"))["content_welcome"].startswith("Welcome")
+        assert welcome_heading(SimpleNamespace(full_name="Ada Lovelace", username="ada"), "en") == "Hello Ada Lovelace 👋\n\n"
+        assert welcome_heading(SimpleNamespace(full_name="آدا", username="ada"), "fa") == "سلام آدا، خوش آمدید 👋\n\n"
 
         await create_coupon("SAVE10", "percent", 10, 1)
         order = await create_order(10, plan_id, "save10")

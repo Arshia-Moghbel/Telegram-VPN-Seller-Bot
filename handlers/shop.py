@@ -14,26 +14,35 @@ from services.plan_duration import format_duration
 from services.admin_service import get_content_settings, get_payment_settings, get_ui_labels
 from services.coupon_service import get_coupon, normalize_coupon_code
 from services.content_service import render_content
+from services.localization import get_user_language
 from states.coupon import CouponState
 from states.payment import PaymentState
 
 router = Router()
 
 
-def plans_summary(plans: list[Plan]) -> str:
+def plans_summary(plans: list[Plan], language: str) -> str:
     details = []
     for plan in plans:
         description = f"\n   📝 {plan.description}" if plan.description else ""
+        if language == "en":
+            details.append(
+                f"📦 {plan.name}\n"
+                f"   💰 {plan.price:,} toman | 📅 {format_duration(plan.duration, plan.duration_unit, language)} | 📶 {plan.traffic}"
+                f"{description}"
+            )
+            continue
         details.append(
             f"📦 {plan.name}\n"
-            f"   💰 {plan.price:,} تومان | 📅 {format_duration(plan.duration, plan.duration_unit)} | 📶 {plan.traffic}"
+            f"   💰 {plan.price:,} تومان | 📅 {format_duration(plan.duration, plan.duration_unit, language)} | 📶 {plan.traffic}"
             f"{description}"
         )
     return "\n\n".join(details)
 
 
 async def show_available_plans(message: Message, state: FSMContext | None = None):
-    content = await get_content_settings()
+    language = await get_user_language(message.from_user.id)
+    content = await get_content_settings(language)
     async with async_session() as session:
         user = await session.scalar(select(User).where(User.telegram_id == message.from_user.id))
         if user is not None and user.is_blocked:
@@ -60,12 +69,12 @@ async def show_available_plans(message: Message, state: FSMContext | None = None
             coupon_note = content["content_coupon_expired"]
             if state:
                 await state.update_data(coupon_code=None)
-    keyboard = await create_plans_keyboard(plans, await get_ui_labels())
+    keyboard = await create_plans_keyboard(plans, await get_ui_labels(language), language)
 
     await message.answer(
         render_content(
             content["content_choose_plan"],
-            plans=plans_summary(plans),
+            plans=plans_summary(plans, language),
             coupon_note=coupon_note,
         ),
         reply_markup=keyboard
@@ -81,15 +90,15 @@ async def buy_vpn(message: Message, state: FSMContext):
 @router.callback_query(F.data == "coupon_enter")
 async def request_coupon(callback: CallbackQuery, state: FSMContext):
     await state.set_state(CouponState.waiting_for_code)
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(callback.from_user.id))
     await callback.message.answer(content["content_coupon_prompt"])
     await callback.answer()
 
 
-@router.message(CouponState.waiting_for_code, F.text.casefold() == "cancel")
+@router.message(CouponState.waiting_for_code, F.text.casefold().in_({"cancel", "لغو"}))
 async def cancel_coupon(message: Message, state: FSMContext):
     await state.clear()
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(message.from_user.id))
     await message.answer(content["content_coupon_cancelled"])
 
 
@@ -98,12 +107,12 @@ async def apply_coupon(message: Message, state: FSMContext):
     code = normalize_coupon_code(message.text)
     coupon = await get_coupon(code)
     if coupon is None:
-        content = await get_content_settings()
+        content = await get_content_settings(await get_user_language(message.from_user.id))
         await message.answer(content["content_coupon_invalid"])
         return
     await state.update_data(coupon_code=code)
     await state.set_state(None)
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(message.from_user.id))
     await message.answer(render_content(content["content_coupon_applied"], code=code))
     await show_available_plans(message, state)
 
@@ -116,7 +125,8 @@ async def select_plan(callback: CallbackQuery, state: FSMContext):
     plan_id = int(callback.data.split("_")[1])
 
     payment_settings = await get_payment_settings()
-    content = await get_content_settings()
+    language = await get_user_language(callback.from_user.id)
+    content = await get_content_settings(language)
     if not payment_settings["payment_card"].strip():
         await callback.message.answer(content["content_payment_unavailable"])
         return
@@ -135,15 +145,19 @@ async def select_plan(callback: CallbackQuery, state: FSMContext):
 
     card_details = ""
     if payment_settings["payment_card"]:
-        bank = f"🏦 بانک: {payment_settings['payment_bank']}\n" if payment_settings["payment_bank"] else ""
+        bank_label = "Bank" if language == "en" else "بانک"
+        reference_label = "Payment reference" if language == "en" else "شناسه پرداخت"
+        card_label = "Card number" if language == "en" else "شماره کارت"
+        owner_label = "Cardholder" if language == "en" else "به نام"
+        bank = f"🏦 {bank_label}: {payment_settings['payment_bank']}\n" if payment_settings["payment_bank"] else ""
         reference = (
-            f"🔖 شناسه پرداخت: {payment_settings['payment_reference']}\n"
+            f"🔖 {reference_label}: {payment_settings['payment_reference']}\n"
             if payment_settings["payment_reference"]
             else ""
         )
         card_details = (
-            f"💳 شماره کارت: <code>{escape(payment_settings['payment_card'])}</code>\n"
-            f"👤 به نام: {escape(payment_settings['card_owner']) or '—'}\n"
+            f"💳 {card_label}: <code>{escape(payment_settings['payment_card'])}</code>\n"
+            f"👤 {owner_label}: {escape(payment_settings['card_owner']) or '—'}\n"
             f"{bank}{reference}\n"
         )
     else:

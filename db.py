@@ -121,3 +121,5 @@ def _migrate_schema(connection):
         connection.exec_driver_sql(
             "ALTER TABLE users ADD COLUMN is_blocked BOOLEAN NOT NULL DEFAULT 0"
         )
+    if "language" not in user_columns:
+        connection.exec_driver_sql("ALTER TABLE users ADD COLUMN language VARCHAR(5)")

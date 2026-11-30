@@ -15,21 +15,22 @@ from keyboards.admin import receipt_review_keyboard
 from states.payment import PaymentState
 from services.payment_service import discard_receipt, save_receipt
 from services.admin_service import get_content_settings
+from services.localization import get_user_language
 
 
 router = Router()
 logger = logging.getLogger(__name__)
 
 
-@router.message(PaymentState.waiting_for_receipt, F.text.casefold() == "cancel")
+@router.message(PaymentState.waiting_for_receipt, F.text.casefold().in_({"cancel", "لغو"}))
 async def cancel_receipt(message: Message, state: FSMContext):
     await state.clear()
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(message.from_user.id))
     await message.answer(content["content_receipt_cancelled"])
 
 
 async def process_receipt(message: Message, bot: Bot, order_id: int) -> bool:
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(message.from_user.id))
     file_id = message.photo[-1].file_id
 
     receipt = await save_receipt(
@@ -78,7 +79,7 @@ async def receive_receipt(message: Message, state: FSMContext, bot: Bot):
     order_id = (await state.get_data()).get("order_id")
     if order_id is None:
         await state.clear()
-        content = await get_content_settings()
+        content = await get_content_settings(await get_user_language(message.from_user.id))
         await message.answer(content["content_order_not_found"])
         return
     if await process_receipt(message, bot, order_id):
@@ -109,5 +110,5 @@ async def receive_receipt_after_restart(message: Message, bot: Bot):
 
 @router.message(PaymentState.waiting_for_receipt)
 async def invalid_receipt(message: Message):
-    content = await get_content_settings()
+    content = await get_content_settings(await get_user_language(message.from_user.id))
     await message.answer(content["content_receipt_image_only"])
