@@ -18,7 +18,14 @@ async def main() -> None:
         from db import async_session, create_db, engine
         from handlers.start import welcome_heading
         from models.order_status import OrderStatus
-        from services.admin_service import get_content_settings, save_payment_setting
+        from services.admin_service import (
+            get_content_settings,
+            get_editable_value,
+            get_public_option_states,
+            save_editable_value,
+            save_payment_setting,
+            toggle_public_option,
+        )
         from services.coupon_service import create_coupon
         from services.localization import get_user_language, set_user_language
         from services.order_service import create_order
@@ -38,6 +45,12 @@ async def main() -> None:
         assert await set_user_language(10, "en")
         assert await get_user_language(10) == "en"
         assert (await get_content_settings("en"))["content_welcome"].startswith("Welcome")
+        assert await save_editable_value("content_welcome", "en", "Welcome back!")
+        assert (await get_content_settings("en"))["content_welcome"] == "Welcome back!"
+        assert await get_editable_value("content_welcome", "fa") is not None
+        assert (await get_public_option_states())["ui_guide_linux"]
+        assert await toggle_public_option("ui_guide_linux") is False
+        assert not (await get_public_option_states())["ui_guide_linux"]
         assert welcome_heading(SimpleNamespace(full_name="Ada Lovelace", username="ada"), "en") == "Hello Ada Lovelace 👋\n\n"
         assert welcome_heading(SimpleNamespace(full_name="آدا", username="ada"), "fa") == "سلام آدا، خوش آمدید 👋\n\n"
 

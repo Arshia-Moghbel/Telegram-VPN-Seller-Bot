@@ -170,7 +170,7 @@ class AdminSetting(Base):
         unique=True,
         index=True,
     )
-    value: Mapped[str] = mapped_column(String(500), default="")
+    value: Mapped[str] = mapped_column(Text, default="")
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, default=datetime.utcnow, onupdate=datetime.utcnow
     )

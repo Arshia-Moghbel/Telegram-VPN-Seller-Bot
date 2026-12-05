@@ -54,6 +54,7 @@ def admin_panel_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
                 )
             ],
             [InlineKeyboardButton(text="🌐 مدیریت سرورها", callback_data="admin_servers")],
+            [InlineKeyboardButton(text="🧩 گزینه‌های منو", callback_data="admin_menu")],
             [
                 InlineKeyboardButton(
                     text=labels["ui_admin_buttons"],
@@ -104,6 +105,7 @@ def content_settings_keyboard() -> InlineKeyboardMarkup:
             [InlineKeyboardButton(text="🍎 آموزش iPhone/iPad", callback_data="admin_setting_content_guide_ios")],
             [InlineKeyboardButton(text="🪟 آموزش ویندوز", callback_data="admin_setting_content_guide_windows")],
             [InlineKeyboardButton(text="💻 آموزش مک", callback_data="admin_setting_content_guide_macos")],
+            [InlineKeyboardButton(text="🐧 آموزش لینوکس", callback_data="admin_setting_content_guide_linux")],
             [InlineKeyboardButton(text="📞 متن پشتیبانی", callback_data="admin_setting_content_support")],
             [InlineKeyboardButton(text="🛒 متن خرید و پلن‌ها", callback_data="admin_setting_content_choose_plan")],
             [InlineKeyboardButton(text="🎟 متن‌های تخفیف", callback_data="admin_content_coupons")],
@@ -146,7 +148,7 @@ def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
     keys = (
         "ui_public_buy", "ui_public_servers", "ui_public_guides", "ui_public_support",
         "ui_coupon_enter", "ui_guide_android", "ui_guide_ios", "ui_guide_windows",
-        "ui_guide_macos", "ui_support_contact",
+        "ui_guide_macos", "ui_guide_linux", "ui_support_contact",
         "ui_admin_plans", "ui_admin_payment", "ui_admin_content", "ui_admin_orders",
         "ui_admin_users", "ui_admin_stats", "ui_admin_broadcast", "ui_admin_coupons",
         "ui_admin_buttons",
@@ -154,6 +156,28 @@ def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for key in keys:
         builder.button(text=labels[key], callback_data=f"admin_setting_{key}")
+    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.adjust(1)
+    return builder.as_markup()
+
+
+def language_choice_keyboard(key: str, allow_english: bool = True) -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text="🇮🇷 ویرایش فارسی", callback_data=f"admin_setting_language_fa_{key}")]]
+    if allow_english:
+        rows.append([InlineKeyboardButton(text="🇬🇧 Edit English", callback_data=f"admin_setting_language_en_{key}")])
+    rows.append([InlineKeyboardButton(text="◀️ بازگشت به متن‌ها", callback_data="admin_content")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+def public_options_keyboard(labels: dict[str, str], enabled: dict[str, bool]) -> InlineKeyboardMarkup:
+    option_keys = (
+        "ui_public_buy", "ui_public_servers", "ui_public_guides", "ui_public_support",
+        "ui_guide_android", "ui_guide_ios", "ui_guide_windows", "ui_guide_macos", "ui_guide_linux",
+    )
+    builder = InlineKeyboardBuilder()
+    for key in option_keys:
+        status = "✅" if enabled.get(key, True) else "⛔️"
+        builder.button(text=f"{status} {labels[key]}", callback_data=f"admin_menu_toggle_{key}")
     builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()

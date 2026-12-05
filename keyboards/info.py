@@ -13,13 +13,16 @@ def tariffs_keyboard(plans) -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def connection_guides_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
+def connection_guides_keyboard(
+    labels: dict[str, str], enabled: dict[str, bool] | None = None
+) -> InlineKeyboardMarkup:
+    enabled = enabled or {}
+    platforms = ("android", "ios", "windows", "macos", "linux")
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text=labels["ui_guide_android"], callback_data="guide_android")],
-            [InlineKeyboardButton(text=labels["ui_guide_ios"], callback_data="guide_ios")],
-            [InlineKeyboardButton(text=labels["ui_guide_windows"], callback_data="guide_windows")],
-            [InlineKeyboardButton(text=labels["ui_guide_macos"], callback_data="guide_macos")],
+            [InlineKeyboardButton(text=labels[f"ui_guide_{platform}"], callback_data=f"guide_{platform}")]
+            for platform in platforms
+            if enabled.get(f"ui_guide_{platform}", True)
         ]
     )
 

@@ -27,6 +27,8 @@ from keyboards.admin import (
     plan_list_keyboard,
     plans_management_keyboard,
     payment_settings_keyboard,
+    language_choice_keyboard,
+    public_options_keyboard,
     receipt_review_keyboard,
     servers_keyboard,
     user_details_keyboard,
@@ -45,9 +47,12 @@ from services.admin_service import (
     get_user_orders,
     get_users,
     get_ui_labels,
-    save_payment_setting,
+    get_editable_value,
+    get_public_option_states,
+    save_editable_value,
     set_active_fulfillment_order_id,
     set_user_blocked,
+    toggle_public_option,
 )
 from services.plan_duration import format_duration, parse_duration
 from services.coupon_service import create_coupon, get_coupons, normalize_coupon_code, toggle_coupon
@@ -75,6 +80,7 @@ PAYMENT_SETTING_LABELS = {
     "content_guide_ios": "آموزش iPhone/iPad",
     "content_guide_windows": "آموزش ویندوز",
     "content_guide_macos": "آموزش مک",
+    "content_guide_linux": "آموزش لینوکس",
     "content_guides_menu": "منوی آموزش اتصال",
     "content_support": "متن پشتیبانی",
     "content_support_unavailable": "پشتیبانی تنظیم نشده",
@@ -105,6 +111,7 @@ PAYMENT_SETTING_LABELS = {
     "ui_guide_ios": "دکمهٔ آیفون / آیپد",
     "ui_guide_windows": "دکمهٔ ویندوز",
     "ui_guide_macos": "دکمهٔ مک",
+    "ui_guide_linux": "دکمهٔ لینوکس",
     "ui_support_contact": "دکمهٔ ارتباط با پشتیبانی",
     "ui_admin_plans": "دکمهٔ مدیریت پلن‌ها",
     "ui_admin_payment": "دکمهٔ تنظیمات پرداخت",
@@ -134,7 +141,7 @@ def plan_text(plan: Plan) -> str:
     )
 
 
-@router.message(AdminFilter(), StateFilter("*"), F.text.casefold() == "cancel")
+@router.message(AdminFilter(), StateFilter("*"), F.text.casefold().in_({"cancel", "لغو"}))
 async def cancel_admin_flow(message: Message, state: FSMContext):
     await state.clear()
     await message.answer("✅ عملیات لغو شد.", reply_markup=back_to_admin_keyboard())
@@ -215,11 +222,39 @@ async def show_button_settings(callback: CallbackQuery):
         return
     labels = await get_ui_labels()
     await callback.message.edit_text(
-        "🔘 تنظیم دکمه‌ها\n\nهر دکمه را انتخاب کنید و متن جدید شامل ایموجی را بفرستید. "
-        "کاربران با /start منوی جدید را دریافت می‌کنند.",
+        "🔘 تنظیم دکمه‌ها\n\nهر دکمه را انتخاب کنید؛ سپس متن فعلی فارسی و انگلیسی را می‌بینید و زبانِ موردنظر را ویرایش می‌کنید.",
         reply_markup=button_settings_keyboard(labels),
     )
     await callback.answer()
+
+
+@router.callback_query(F.data == "admin_menu")
+async def show_public_menu_options(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("دسترسی ندارید.", show_alert=True)
+        return
+    await callback.message.edit_text(
+        "🧩 گزینه‌های منو\n\nروی هر گزینه بزنید تا فعال/غیرفعال شود. "
+        "گزینه‌های غیرفعال از منوی کاربران پنهان می‌شوند؛ با /start منوی تازه را می‌گیرند.",
+        reply_markup=public_options_keyboard(await get_ui_labels(), await get_public_option_states()),
+    )
+    await callback.answer()
+
+
+@router.callback_query(F.data.startswith("admin_menu_toggle_"))
+async def toggle_public_menu_option(callback: CallbackQuery):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("دسترسی ندارید.", show_alert=True)
+        return
+    key = callback.data.removeprefix("admin_menu_toggle_")
+    enabled = await toggle_public_option(key)
+    if enabled is None:
+        await callback.answer("گزینه نامعتبر است.", show_alert=True)
+        return
+    await callback.message.edit_reply_markup(
+        reply_markup=public_options_keyboard(await get_ui_labels(), await get_public_option_states())
+    )
+    await callback.answer("فعال شد." if enabled else "غیرفعال شد.")
 
 
 @router.callback_query(F.data == "admin_coupons")
@@ -256,7 +291,8 @@ async def request_server(callback: CallbackQuery, state: FSMContext):
     await callback.message.answer(
         "مشخصات سرور را به این شکل بفرستید:\n"
         "نام | موقعیت | پروتکل | اولویت | ظرفیت\n\n"
-        "نمونه: Germany-1 | آلمان | VLESS | 10 | 200"
+        "نمونه: Germany-1 | آلمان | VLESS | 10 | 200",
+        reply_markup=cancel_admin_keyboard(),
     )
     await callback.answer()
 
@@ -290,7 +326,10 @@ async def add_coupon(callback: CallbackQuery, state: FSMContext):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
     await state.set_state(CouponState.creating_code)
-    await callback.message.answer("کد تخفیف را وارد کنید (مثلاً WELCOME10)، یا «cancel» برای انصراف.")
+    await callback.message.answer(
+        "کد تخفیف را وارد کنید (مثلاً WELCOME10)، یا «cancel» برای انصراف.",
+        reply_markup=cancel_admin_keyboard(),
+    )
     await callback.answer()
 
 
@@ -415,8 +454,36 @@ async def show_payment_content_settings(callback: CallbackQuery):
     await callback.answer()
 
 
+def preview_text(value: str) -> str:
+    """Keep a bilingual preview within Telegram's message limit."""
+    return value if len(value) <= 1500 else f"{value[:1500]}\n…"
+
+
+@router.callback_query(F.data.regexp(r"^admin_setting_language_(fa|en)_.+$"))
+async def choose_setting_language(callback: CallbackQuery, state: FSMContext):
+    if not is_admin(callback.from_user.id):
+        await callback.answer("دسترسی ندارید.", show_alert=True)
+        return
+
+    _, _, _, language, key = callback.data.split("_", maxsplit=4)
+    label = PAYMENT_SETTING_LABELS.get(key)
+    if label is None:
+        await callback.answer("تنظیمات نامعتبر است.", show_alert=True)
+        return
+    await state.set_state(AdminState.waiting_for_setting_value)
+    await state.update_data(setting_key=key, setting_language=language)
+    current_value = await get_editable_value(key, language)
+    await callback.message.answer(
+        f"متن فعلی «{label}» ({'فارسی' if language == 'fa' else 'English'}):\n\n"
+        f"{preview_text(current_value or '—')}\n\n"
+        "مقدار جدید را ارسال کنید (حداکثر ۴۰۰۰ کاراکتر):",
+        reply_markup=cancel_admin_keyboard(),
+    )
+    await callback.answer()
+
+
 @router.callback_query(F.data.startswith("admin_setting_"))
-async def edit_payment_setting(callback: CallbackQuery, state: FSMContext):
+async def choose_setting(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
@@ -427,11 +494,15 @@ async def edit_payment_setting(callback: CallbackQuery, state: FSMContext):
         await callback.answer("تنظیمات نامعتبر است.", show_alert=True)
         return
 
-    await state.set_state(AdminState.waiting_for_setting_value)
-    await state.update_data(setting_key=key)
+    is_localized = key.startswith("content_") or key.startswith("ui_")
+    persian_value = await get_editable_value(key, "fa")
+    english_value = await get_editable_value(key, "en") if is_localized else None
+    preview = f"📝 «{label}»\n\n🇮🇷 فارسی:\n{preview_text(persian_value or '—')}"
+    if english_value is not None:
+        preview += f"\n\n🇬🇧 English:\n{preview_text(english_value)}"
     await callback.message.answer(
-        f"مقدار جدید «{label}» را ارسال کنید (حداکثر ۴۰۰۰ کاراکتر):",
-        reply_markup=cancel_admin_keyboard(),
+        preview,
+        reply_markup=language_choice_keyboard(key, allow_english=is_localized),
     )
     await callback.answer()
 
@@ -443,6 +514,7 @@ async def save_payment_setting_value(message: Message, state: FSMContext):
 
     data = await state.get_data()
     key = data.get("setting_key")
+    language = data.get("setting_language", "fa")
     value = message.text.strip()
     if not key or not value:
         await message.answer("مقدار نامعتبر است. دوباره تلاش کنید.")
@@ -451,7 +523,7 @@ async def save_payment_setting_value(message: Message, state: FSMContext):
         await message.answer("متن نباید بیشتر از ۴۰۰۰ کاراکتر باشد.")
         return
 
-    if not await save_payment_setting(key, value):
+    if not await save_editable_value(key, language, value):
         await message.answer("تنظیمات نامعتبر است.")
         await state.clear()
         return
@@ -546,7 +618,9 @@ async def request_user_search(callback: CallbackQuery, state: FSMContext):
         return
 
     await state.set_state(AdminState.waiting_for_user_query)
-    await callback.message.answer("شناسه تلگرام یا نام کاربری کاربر را ارسال کنید:")
+    await callback.message.answer(
+        "شناسه تلگرام یا نام کاربری کاربر را ارسال کنید:", reply_markup=cancel_admin_keyboard()
+    )
     await callback.answer()
 
 
@@ -628,7 +702,7 @@ async def request_broadcast(callback: CallbackQuery, state: FSMContext):
         return
 
     await state.set_state(AdminState.waiting_for_broadcast)
-    await callback.message.answer("متن پیام همگانی را ارسال کنید:")
+    await callback.message.answer("متن پیام همگانی را ارسال کنید:", reply_markup=cancel_admin_keyboard())
     await callback.answer()
 
 
@@ -702,7 +776,7 @@ async def add_plan(callback: CallbackQuery, state: FSMContext):
 
     await state.clear()
     await state.set_state(PlanState.creating_name)
-    await callback.message.answer("نام پلن جدید را بفرستید:")
+    await callback.message.answer("نام پلن جدید را بفرستید:", reply_markup=cancel_admin_keyboard())
     await callback.answer()
 
 

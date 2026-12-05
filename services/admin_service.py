@@ -28,6 +28,7 @@ UI_LABEL_DEFAULTS = {
     "ui_guide_ios": "🍎 آیفون / آیپد",
     "ui_guide_windows": "🪟 ویندوز",
     "ui_guide_macos": "💻 مک",
+    "ui_guide_linux": "🐧 لینوکس",
     "ui_support_contact": "💬 ارتباط با پشتیبانی",
     "ui_admin_plans": "📦 مدیریت پلن‌ها",
     "ui_admin_payment": "💳 تنظیمات پرداخت",
@@ -38,6 +39,7 @@ UI_LABEL_DEFAULTS = {
     "ui_admin_broadcast": "📢 ارسال همگانی",
     "ui_admin_buttons": "🔘 تنظیم دکمه‌ها",
     "ui_admin_coupons": "🎟 کدهای تخفیف",
+    "ui_admin_menu": "🧩 گزینه‌های منو",
 }
 ENGLISH_UI_LABELS = {
     "ui_public_buy": "🛒 Buy VPN",
@@ -49,9 +51,16 @@ ENGLISH_UI_LABELS = {
     "ui_guide_ios": "🍎 iPhone / iPad",
     "ui_guide_windows": "🪟 Windows",
     "ui_guide_macos": "💻 Mac",
+    "ui_guide_linux": "🐧 Linux",
     "ui_support_contact": "💬 Contact support",
 }
 EDITABLE_SETTING_DEFAULTS |= UI_LABEL_DEFAULTS
+
+PUBLIC_OPTION_KEYS = (
+    "ui_public_buy", "ui_public_servers", "ui_public_guides", "ui_public_support",
+    "ui_guide_android", "ui_guide_ios", "ui_guide_windows", "ui_guide_macos",
+    "ui_guide_linux",
+)
 
 # There is currently one configured administrator.  Persisting this value means
 # a restart does not strand an approved order before its VPN configuration is
@@ -89,30 +98,89 @@ async def save_payment_setting(key: str, value: str) -> bool:
     return True
 
 
+def localized_setting_key(key: str, language: str) -> str:
+    return key if language == "fa" else f"en:{key}"
+
+
+async def get_editable_value(key: str, language: str) -> str | None:
+    if key not in EDITABLE_SETTING_DEFAULTS or language not in {"fa", "en"}:
+        return None
+    defaults = (
+        ENGLISH_CONTENT_DEFAULTS | UI_LABEL_DEFAULTS | ENGLISH_UI_LABELS
+        if language == "en"
+        else CONTENT_DEFAULTS | UI_LABEL_DEFAULTS | PAYMENT_SETTING_DEFAULTS
+    )
+    default = defaults.get(key)
+    if default is None:
+        return None
+    async with async_session() as session:
+        saved = await session.scalar(select(AdminSetting.value).where(AdminSetting.key == localized_setting_key(key, language)))
+    return saved if saved is not None else default
+
+
+async def save_editable_value(key: str, language: str, value: str) -> bool:
+    if key not in EDITABLE_SETTING_DEFAULTS or language not in {"fa", "en"}:
+        return False
+    if language == "en" and key in PAYMENT_SETTING_DEFAULTS:
+        return False
+    storage_key = localized_setting_key(key, language)
+    async with async_session() as session:
+        setting = await session.scalar(select(AdminSetting).where(AdminSetting.key == storage_key))
+        if setting is None:
+            session.add(AdminSetting(key=storage_key, value=value))
+        else:
+            setting.value = value
+        await session.commit()
+    return True
+
+
 async def get_content_settings(language: str = "fa") -> dict[str, str]:
-    if language == "en":
-        return ENGLISH_CONTENT_DEFAULTS.copy()
+    defaults = ENGLISH_CONTENT_DEFAULTS if language == "en" else CONTENT_DEFAULTS
+    storage_keys = [localized_setting_key(key, language) for key in defaults]
     async with async_session() as session:
         rows = (
             await session.execute(
-                select(AdminSetting).where(AdminSetting.key.in_(CONTENT_DEFAULTS))
+                select(AdminSetting).where(AdminSetting.key.in_(storage_keys))
             )
         ).scalars()
         saved_values = {row.key: row.value for row in rows}
-    return {key: saved_values.get(key, default) for key, default in CONTENT_DEFAULTS.items()}
+    return {key: saved_values.get(localized_setting_key(key, language), default) for key, default in defaults.items()}
 
 
 async def get_ui_labels(language: str = "fa") -> dict[str, str]:
-    if language == "en":
-        return UI_LABEL_DEFAULTS | ENGLISH_UI_LABELS
+    defaults = UI_LABEL_DEFAULTS | ENGLISH_UI_LABELS if language == "en" else UI_LABEL_DEFAULTS
+    storage_keys = [localized_setting_key(key, language) for key in defaults]
     async with async_session() as session:
         rows = (
             await session.execute(
-                select(AdminSetting).where(AdminSetting.key.in_(UI_LABEL_DEFAULTS))
+                select(AdminSetting).where(AdminSetting.key.in_(storage_keys))
             )
         ).scalars()
         saved_values = {row.key: row.value for row in rows}
-    return {key: saved_values.get(key, default) for key, default in UI_LABEL_DEFAULTS.items()}
+    return {key: saved_values.get(localized_setting_key(key, language), default) for key, default in defaults.items()}
+
+
+async def get_public_option_states() -> dict[str, bool]:
+    storage_keys = [f"menu:{key}" for key in PUBLIC_OPTION_KEYS]
+    async with async_session() as session:
+        rows = (await session.execute(select(AdminSetting).where(AdminSetting.key.in_(storage_keys)))).scalars()
+        saved_values = {row.key: row.value for row in rows}
+    return {key: saved_values.get(f"menu:{key}", "1") == "1" for key in PUBLIC_OPTION_KEYS}
+
+
+async def toggle_public_option(key: str) -> bool | None:
+    if key not in PUBLIC_OPTION_KEYS:
+        return None
+    storage_key = f"menu:{key}"
+    async with async_session() as session:
+        setting = await session.scalar(select(AdminSetting).where(AdminSetting.key == storage_key))
+        enabled = setting is None or setting.value != "1"
+        if setting is None:
+            session.add(AdminSetting(key=storage_key, value="1" if enabled else "0"))
+        else:
+            setting.value = "1" if enabled else "0"
+        await session.commit()
+    return enabled
 
 
 async def get_active_fulfillment_order_id() -> int | None:

@@ -123,3 +123,8 @@ def _migrate_schema(connection):
         )
     if "language" not in user_columns:
         connection.exec_driver_sql("ALTER TABLE users ADD COLUMN language VARCHAR(5)")
+
+    if connection.dialect.name == "postgresql":
+        connection.exec_driver_sql(
+            "ALTER TABLE admin_settings ALTER COLUMN value TYPE TEXT"
+        )

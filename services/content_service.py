@@ -8,7 +8,6 @@ from services.plan_duration import format_duration
 
 CONTENT_DEFAULTS = {
     "content_welcome": (
-        "به VPNifi خوش آمدید.\n\n"
         "از منوی زیر یک گزینه را انتخاب کن:"
     ),
     "content_blocked": "⛔ حساب شما مسدود شده است. برای پیگیری با پشتیبانی تماس بگیرید.",
@@ -51,6 +50,14 @@ CONTENT_DEFAULTS = {
         "3. در صورت درخواست macOS، مجوز VPN را تأیید کنید.\n"
         "4. سرور را انتخاب و Connect را بزنید.\n\n"
         "برای خطاهای مجوز، بخش VPN در تنظیمات macOS را بررسی کنید."
+    ),
+    "content_guide_linux": (
+        "🐧 آموزش اتصال در لینوکس\n\n"
+        "1. برنامهٔ سازگار با کانفیگ دریافتی را از منبع معتبر نصب کنید.\n"
+        "2. لینک اشتراک یا فایل کانفیگ را در برنامه Import کنید.\n"
+        "3. سرور را انتخاب و Connect را بزنید.\n"
+        "4. با بازکردن یک وب‌سایت، اتصال را بررسی کنید.\n\n"
+        "اگر به مجوز یا وابستگی سیستمی نیاز بود، از پشتیبانی راهنمایی بگیرید."
     ),
     "content_guides_menu": "📖 آموزش اتصال\n\nدستگاه خود را انتخاب کنید:",
     "content_support": (
@@ -99,6 +106,7 @@ ENGLISH_CONTENT_DEFAULTS = {
     "content_guide_ios": "🍎 iPhone and iPad connection guide\n\n1. Install an app compatible with your configuration from the App Store.\n2. Copy the subscription link or configuration.\n3. Choose Add/Import from clipboard in the app.\n4. Approve adding the VPN, then tap Connect.\n\nCheck your device settings if the VPN permission does not appear.",
     "content_guide_windows": "🪟 Windows connection guide\n\n1. Install software compatible with your configuration.\n2. Import the configuration link or file.\n3. Select a server and click Connect.\n4. Open a website to confirm the connection.\n\nContact support if antivirus software blocks the app.",
     "content_guide_macos": "💻 macOS connection guide\n\n1. Install an app compatible with your configuration.\n2. Import the subscription link or configuration.\n3. Approve the VPN permission when macOS requests it.\n4. Select a server and click Connect.\n\nFor permission errors, check the VPN section in macOS Settings.",
+    "content_guide_linux": "🐧 Linux connection guide\n\n1. Install an app compatible with your configuration from a trusted source.\n2. Import the subscription link or configuration file.\n3. Select a server and click Connect.\n4. Open a website to confirm the connection.\n\nContact support if your distribution requires an additional permission or dependency.",
     "content_guides_menu": "📖 Connection guides\n\nChoose your device:",
     "content_support": "📞 Support\n\nMessage us for order follow-up, connection issues, or pre-purchase questions.",
     "content_support_unavailable": "Support details have not been configured yet. Please try again later.",
@@ -127,6 +135,7 @@ GUIDE_CONTENT_KEYS = {
     "ios": "content_guide_ios",
     "windows": "content_guide_windows",
     "macos": "content_guide_macos",
+    "linux": "content_guide_linux",
 }
 
 

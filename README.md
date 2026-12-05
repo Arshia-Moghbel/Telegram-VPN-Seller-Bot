@@ -23,7 +23,7 @@ VPN configuration delivery is currently manual. Automatic provisioning is not en
 - Browse VPN plans and tariffs
 - Create orders and submit payment receipts
 - View available VPN servers
-- Read connection guides for Android, iOS, Windows, and macOS
+- Read connection guides for Android, iOS, Windows, macOS, and Linux
 - Contact support
 
 ### Admin
@@ -297,13 +297,21 @@ The default local database URL is sqlite+aiosqlite:///vpnifi.db. This is not the
 GitHub Actions verifies syntax and runs the isolated smoke tests. It does not
 start Telegram polling or use the production bot token.
 
-For a manual, temporary run, use **Actions → Run VPNifi temporarily → Run
-workflow** and select 5, 15, or 30 minutes. Add the `BOT_TOKEN` and `ADMIN_ID`
+For a manual, temporary run, use **Actions → Run VPNifi temporarily - select duration → Run
+workflow** and select 5, 15, or 30 minutes. GitHub shows this selector only
+when you press **Run workflow**; an automated trigger uses its default of 15
+minutes. Add the `BOT_TOKEN` and `ADMIN_ID`
 repository secrets first; `PAYMENT_CARD`, `CARD_OWNER`, and `SUPPORT_USERNAME`
 remain optional. The runner's database is deleted when that run ends, so this
 mode is only suitable for demonstration or short-term use. Do not run it while
 the same token is polling from Docker or a server, because Telegram permits
 only one polling process per bot token.
+
+For a persistent bot, use Docker Compose or the supplied systemd unit. Their
+`restart: unless-stopped` / `Restart=always` policies start the bot after a
+server reboot and retain users, language preferences, orders, and settings in
+the deployment database. GitHub-hosted runners are deleted after every run, so
+they cannot retain user data between temporary executions.
 
 ## Project structure
 

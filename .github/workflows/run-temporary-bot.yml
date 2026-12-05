@@ -1,4 +1,4 @@
-name: Run VPNifi temporarily
+name: Run VPNifi temporarily - backup workflow
 
 on:
   workflow_dispatch:
