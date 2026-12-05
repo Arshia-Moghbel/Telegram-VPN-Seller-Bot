@@ -9,11 +9,14 @@ from db import async_session
 SUPPORTED_LANGUAGES = {"fa", "en"}
 
 
-def language_keyboard() -> InlineKeyboardMarkup:
+def language_keyboard(current_language: str | None = None) -> InlineKeyboardMarkup:
+    """Offer a language switch every time /start is used."""
+    fa_suffix = " ✅" if current_language == "fa" else ""
+    en_suffix = " ✅" if current_language == "en" else ""
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="🇮🇷 فارسی", callback_data="language_fa")],
-            [InlineKeyboardButton(text="🇬🇧 English", callback_data="language_en")],
+            [InlineKeyboardButton(text=f"🇮🇷 فارسی{fa_suffix}", callback_data="language_fa")],
+            [InlineKeyboardButton(text=f"🇬🇧 English{en_suffix}", callback_data="language_en")],
         ]
     )
 

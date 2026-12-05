@@ -40,6 +40,7 @@ UI_LABEL_DEFAULTS = {
     "ui_admin_buttons": "🔘 تنظیم دکمه‌ها",
     "ui_admin_coupons": "🎟 کدهای تخفیف",
     "ui_admin_menu": "🧩 گزینه‌های منو",
+    "ui_admin_servers": "🌐 مدیریت سرورها",
 }
 ENGLISH_UI_LABELS = {
     "ui_public_buy": "🛒 Buy VPN",
@@ -53,6 +54,17 @@ ENGLISH_UI_LABELS = {
     "ui_guide_macos": "💻 Mac",
     "ui_guide_linux": "🐧 Linux",
     "ui_support_contact": "💬 Contact support",
+    "ui_admin_plans": "📦 Manage plans",
+    "ui_admin_payment": "💳 Payment settings",
+    "ui_admin_content": "📝 Bot texts",
+    "ui_admin_orders": "📑 Orders",
+    "ui_admin_users": "👥 Users",
+    "ui_admin_stats": "📊 Statistics",
+    "ui_admin_broadcast": "📢 Broadcast message",
+    "ui_admin_buttons": "🔘 Button settings",
+    "ui_admin_coupons": "🎟 Discount codes",
+    "ui_admin_menu": "🧩 Menu options",
+    "ui_admin_servers": "🌐 Server management",
 }
 EDITABLE_SETTING_DEFAULTS |= UI_LABEL_DEFAULTS
 

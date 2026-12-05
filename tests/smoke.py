@@ -25,6 +25,7 @@ async def main() -> None:
             save_editable_value,
             save_payment_setting,
             toggle_public_option,
+            get_ui_labels,
         )
         from services.coupon_service import create_coupon
         from services.localization import get_user_language, set_user_language
@@ -44,6 +45,8 @@ async def main() -> None:
 
         assert await set_user_language(10, "en")
         assert await get_user_language(10) == "en"
+        assert (await get_ui_labels("en"))["ui_admin_content"] == "📝 Bot texts"
+        assert (await get_ui_labels("en"))["ui_admin_servers"] == "🌐 Server management"
         assert (await get_content_settings("en"))["content_welcome"].startswith("Welcome")
         assert await save_editable_value("content_welcome", "en", "Welcome back!")
         assert (await get_content_settings("en"))["content_welcome"] == "Welcome back!"

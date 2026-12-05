@@ -63,6 +63,7 @@ from states.fulfillment import FulfillmentState
 from states.plan import PlanState
 from states.server import ServerState
 from services.provisioning_service import add_server, get_servers, select_server_for_provisioning
+from services.localization import get_user_language
 
 router = Router()
 logger = logging.getLogger(__name__)
@@ -153,8 +154,10 @@ async def cancel_admin_flow_button(callback: CallbackQuery, state: FSMContext):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
     await state.clear()
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "🛠 پنل مدیریت", reply_markup=admin_panel_keyboard(await get_ui_labels())
+        "🛠 Admin panel" if language == "en" else "🛠 پنل مدیریت",
+        reply_markup=admin_panel_keyboard(await get_ui_labels(language)),
     )
     await callback.answer("عملیات لغو شد.")
 
@@ -165,9 +168,10 @@ async def admin_panel(message: Message):
         await message.answer("⛔ شما دسترسی به این بخش را ندارید.")
         return
 
+    language = await get_user_language(message.from_user.id)
     await message.answer(
-        "🛠 پنل مدیریت",
-        reply_markup=admin_panel_keyboard(await get_ui_labels()),
+        "🛠 Admin panel" if language == "en" else "🛠 پنل مدیریت",
+        reply_markup=admin_panel_keyboard(await get_ui_labels(language)),
     )
 
 
@@ -177,8 +181,10 @@ async def show_admin_home(callback: CallbackQuery):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
 
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "🛠 پنل مدیریت", reply_markup=admin_panel_keyboard(await get_ui_labels())
+        "🛠 Admin panel" if language == "en" else "🛠 پنل مدیریت",
+        reply_markup=admin_panel_keyboard(await get_ui_labels(language)),
     )
     await callback.answer()
 
@@ -220,7 +226,7 @@ async def show_button_settings(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
-    labels = await get_ui_labels()
+    labels = await get_ui_labels(await get_user_language(callback.from_user.id))
     await callback.message.edit_text(
         "🔘 تنظیم دکمه‌ها\n\nهر دکمه را انتخاب کنید؛ سپس متن فعلی فارسی و انگلیسی را می‌بینید و زبانِ موردنظر را ویرایش می‌کنید.",
         reply_markup=button_settings_keyboard(labels),
@@ -236,7 +242,10 @@ async def show_public_menu_options(callback: CallbackQuery):
     await callback.message.edit_text(
         "🧩 گزینه‌های منو\n\nروی هر گزینه بزنید تا فعال/غیرفعال شود. "
         "گزینه‌های غیرفعال از منوی کاربران پنهان می‌شوند؛ با /start منوی تازه را می‌گیرند.",
-        reply_markup=public_options_keyboard(await get_ui_labels(), await get_public_option_states()),
+        reply_markup=public_options_keyboard(
+            await get_ui_labels(await get_user_language(callback.from_user.id)),
+            await get_public_option_states(),
+        ),
     )
     await callback.answer()
 
@@ -252,7 +261,10 @@ async def toggle_public_menu_option(callback: CallbackQuery):
         await callback.answer("گزینه نامعتبر است.", show_alert=True)
         return
     await callback.message.edit_reply_markup(
-        reply_markup=public_options_keyboard(await get_ui_labels(), await get_public_option_states())
+        reply_markup=public_options_keyboard(
+            await get_ui_labels(await get_user_language(callback.from_user.id)),
+            await get_public_option_states(),
+        )
     )
     await callback.answer("فعال شد." if enabled else "غیرفعال شد.")
 

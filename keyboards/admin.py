@@ -53,8 +53,8 @@ def admin_panel_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
                     callback_data="admin_coupons",
                 )
             ],
-            [InlineKeyboardButton(text="🌐 مدیریت سرورها", callback_data="admin_servers")],
-            [InlineKeyboardButton(text="🧩 گزینه‌های منو", callback_data="admin_menu")],
+            [InlineKeyboardButton(text=labels["ui_admin_servers"], callback_data="admin_servers")],
+            [InlineKeyboardButton(text=labels["ui_admin_menu"], callback_data="admin_menu")],
             [
                 InlineKeyboardButton(
                     text=labels["ui_admin_buttons"],

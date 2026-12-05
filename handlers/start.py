@@ -46,12 +46,10 @@ async def start(message: Message) -> None:
                 return
             language = user.language
 
-    if language in {"fa", "en"}:
-        await send_welcome(message, message.from_user, language)
-        return
+    current_language = language if language in {"fa", "en"} else None
     await message.answer(
-        "زبان موردنظر خود را انتخاب کنید:\nChoose your language:",
-        reply_markup=language_keyboard(),
+        "زبان موردنظر خود را انتخاب یا تغییر دهید:\nChoose or change your language:",
+        reply_markup=language_keyboard(current_language),
     )
 
 
