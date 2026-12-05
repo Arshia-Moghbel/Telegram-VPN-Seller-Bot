@@ -364,13 +364,18 @@ SQLite or PostgreSQL
 ## Current status
 
 - [x] Modular bot structure
+- [x] Persian/English onboarding, saved language preference, and account-name welcome
+- [x] Bilingual editable customer texts, guides (including Linux), and button labels; each override can be restored to its built-in default
 - [x] User registration and VPN plans
 - [x] Order creation and payment receipt submission
 - [x] Admin order and user management
 - [x] Multiple VPN server records and capacity-aware server selection
 - [x] Docker Compose deployment
 - [x] PostgreSQL deployment configuration and Alembic migration workflow
+- [x] Temporary GitHub Actions polling runs for 5, 15, or 30 minutes, with isolated smoke tests
 - [ ] Automatic VPN provisioning through a VPN panel API
+- [ ] A GitHub-hosted runner is not persistent hosting: it stops at the selected duration and its database is discarded
+- [ ] No hosted VPN panel, server credentials, domain, or automatic subscription provisioning is included in this repository
 
 ## License
 

@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 
 from config import settings
 from database.models import AdminSetting, Order, User
@@ -142,6 +142,21 @@ async def save_editable_value(key: str, language: str, value: str) -> bool:
             session.add(AdminSetting(key=storage_key, value=value))
         else:
             setting.value = value
+        await session.commit()
+    return True
+
+
+async def reset_editable_value(key: str, language: str) -> bool:
+    """Remove an override so the built-in value for this language is used again."""
+    if key not in EDITABLE_SETTING_DEFAULTS or language not in {"fa", "en"}:
+        return False
+    if language == "en" and key in PAYMENT_SETTING_DEFAULTS:
+        return False
+
+    async with async_session() as session:
+        await session.execute(
+            delete(AdminSetting).where(AdminSetting.key == localized_setting_key(key, language))
+        )
         await session.commit()
     return True
 

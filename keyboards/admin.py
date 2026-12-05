@@ -211,9 +211,13 @@ def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
 def language_choice_keyboard(key: str, allow_english: bool = True, language: str = "fa") -> InlineKeyboardMarkup:
     persian_text = "🇮🇷 Edit Persian" if language == "en" else "🇮🇷 ویرایش فارسی"
     back = "◀️ Back to texts" if language == "en" else "◀️ بازگشت به متن‌ها"
+    reset_fa = "♻️ Restore Persian default" if language == "en" else "♻️ بازگردانی فارسی به پیش‌فرض"
+    reset_en = "♻️ Restore English default" if language == "en" else "♻️ بازگردانی انگلیسی به پیش‌فرض"
     rows = [[InlineKeyboardButton(text=persian_text, callback_data=f"admin_setting_language_fa_{key}")]]
+    rows.append([InlineKeyboardButton(text=reset_fa, callback_data=f"admin_reset_setting_fa_{key}")])
     if allow_english:
         rows.append([InlineKeyboardButton(text="🇬🇧 Edit English", callback_data=f"admin_setting_language_en_{key}")])
+        rows.append([InlineKeyboardButton(text=reset_en, callback_data=f"admin_reset_setting_en_{key}")])
     rows.append([InlineKeyboardButton(text=back, callback_data="admin_content")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 

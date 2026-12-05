@@ -22,6 +22,7 @@ async def main() -> None:
             get_content_settings,
             get_editable_value,
             get_public_option_states,
+            reset_editable_value,
             save_editable_value,
             save_payment_setting,
             toggle_public_option,
@@ -50,6 +51,8 @@ async def main() -> None:
         assert (await get_content_settings("en"))["content_welcome"].startswith("Welcome")
         assert await save_editable_value("content_welcome", "en", "Welcome back!")
         assert (await get_content_settings("en"))["content_welcome"] == "Welcome back!"
+        assert await reset_editable_value("content_welcome", "en")
+        assert (await get_content_settings("en"))["content_welcome"].startswith("Welcome")
         assert await get_editable_value("content_welcome", "fa") is not None
         assert (await get_public_option_states())["ui_guide_linux"]
         assert await toggle_public_option("ui_guide_linux") is False

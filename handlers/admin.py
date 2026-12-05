@@ -49,6 +49,7 @@ from services.admin_service import (
     get_ui_labels,
     get_editable_value,
     get_public_option_states,
+    reset_editable_value,
     save_editable_value,
     set_active_fulfillment_order_id,
     set_user_blocked,
@@ -532,6 +533,40 @@ async def choose_setting_language(callback: CallbackQuery, state: FSMContext):
             "مقدار جدید را ارسال کنید (حداکثر ۴۰۰۰ کاراکتر):"
         )
     await callback.message.answer(prompt, reply_markup=cancel_admin_keyboard(interface_language))
+    await callback.answer()
+
+
+@router.callback_query(F.data.regexp(r"^admin_reset_setting_(fa|en)_.+$"))
+async def reset_setting_to_default(callback: CallbackQuery, state: FSMContext):
+    """Discard a custom value and fall back to the built-in text for that language."""
+    if not is_admin(callback.from_user.id):
+        await callback.answer("دسترسی ندارید.", show_alert=True)
+        return
+
+    _, _, _, language, key = callback.data.split("_", maxsplit=4)
+    interface_language = await get_user_language(callback.from_user.id)
+    label = setting_label(key, interface_language)
+    if label is None or not await reset_editable_value(key, language):
+        await callback.answer(
+            "Invalid setting." if interface_language == "en" else "تنظیمات نامعتبر است.",
+            show_alert=True,
+        )
+        return
+
+    await state.clear()
+    restored_value = await get_editable_value(key, language)
+    language_name = "Persian" if language == "fa" else "English"
+    if interface_language == "en":
+        text = (
+            f"♻️ Restored the {language_name} default for {label}.\n\n"
+            f"Current default:\n{preview_text(restored_value or '—')}"
+        )
+    else:
+        text = (
+            f"♻️ متن پیش‌فرض {('فارسی' if language == 'fa' else 'English')} برای «{label}» بازگردانی شد.\n\n"
+            f"متن فعلی پیش‌فرض:\n{preview_text(restored_value or '—')}"
+        )
+    await callback.message.answer(text, reply_markup=back_to_admin_keyboard(interface_language))
     await callback.answer()
 
 
