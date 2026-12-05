@@ -174,7 +174,8 @@ async def toggle_public_option(key: str) -> bool | None:
     storage_key = f"menu:{key}"
     async with async_session() as session:
         setting = await session.scalar(select(AdminSetting).where(AdminSetting.key == storage_key))
-        enabled = setting is None or setting.value != "1"
+        current_enabled = setting is None or setting.value == "1"
+        enabled = not current_enabled
         if setting is None:
             session.add(AdminSetting(key=storage_key, value="1" if enabled else "0"))
         else:
