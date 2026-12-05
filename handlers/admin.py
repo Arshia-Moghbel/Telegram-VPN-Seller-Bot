@@ -125,6 +125,33 @@ PAYMENT_SETTING_LABELS = {
     "ui_admin_buttons": "دکمهٔ تنظیم دکمه‌ها",
 }
 
+SETTING_LABELS_EN = {
+    "payment_card": "Card number", "card_owner": "Account holder", "payment_bank": "Bank",
+    "payment_reference": "Payment reference", "support_username": "Support username",
+    "content_servers": "Servers text", "content_welcome": "Welcome message",
+    "content_blocked": "Blocked message", "content_guide_android": "Android guide",
+    "content_guide_ios": "iPhone/iPad guide", "content_guide_windows": "Windows guide",
+    "content_guide_macos": "macOS guide", "content_guide_linux": "Linux guide",
+    "content_guides_menu": "Connection guides menu", "content_support": "Support text",
+    "content_support_unavailable": "Support not configured", "content_no_plans": "No plans available",
+    "content_choose_plan": "Purchase and plans text", "content_coupon_prompt": "Coupon code prompt",
+    "content_coupon_cancelled": "Coupon cancelled", "content_coupon_invalid": "Invalid coupon",
+    "content_coupon_applied": "Coupon applied", "content_coupon_active": "Active coupon display",
+    "content_coupon_expired": "Coupon expired", "content_payment_unavailable": "Payments unavailable",
+    "content_payment_details_missing": "Card details missing", "content_order_created": "Order created",
+    "content_order_failed": "Order creation failed", "content_receipt_cancelled": "Receipt upload cancelled",
+    "content_receipt_unavailable": "Receipt unavailable", "content_receipt_forward_failed": "Receipt forwarding failed",
+    "content_receipt_received": "Receipt received", "content_order_not_found": "Order not found",
+    "content_receipt_image_only": "Receipt image prompt",
+}
+
+
+def setting_label(key: str, interface_language: str) -> str | None:
+    """Return the administrative label in the admin's selected interface language."""
+    if interface_language == "en":
+        return SETTING_LABELS_EN.get(key, PAYMENT_SETTING_LABELS.get(key))
+    return PAYMENT_SETTING_LABELS.get(key)
+
 
 def is_admin(user_id: int) -> bool:
     return user_id == settings.admin_id
@@ -426,11 +453,15 @@ async def show_content_settings(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
-    await callback.message.edit_text(
-        "📝 متن‌های ربات\n\nهمهٔ متن‌های کاربر را از این بخش ویرایش کنید. "
-        "تغییرات در دیتابیس ذخیره می‌شوند و پس از ری‌استارت باقی می‌مانند.",
-        reply_markup=content_settings_keyboard(),
+    language = await get_user_language(callback.from_user.id)
+    text = (
+        "📝 Bot texts\n\nEdit every customer-facing text here. Changes are saved in the database "
+        "and remain after a restart."
+        if language == "en"
+        else "📝 متن‌های ربات\n\nهمهٔ متن‌های کاربر را از این بخش ویرایش کنید. "
+        "تغییرات در دیتابیس ذخیره می‌شوند و پس از ری‌استارت باقی می‌مانند."
     )
+    await callback.message.edit_text(text, reply_markup=content_settings_keyboard(language))
     await callback.answer()
 
 
@@ -439,12 +470,13 @@ async def show_coupon_content_settings(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "🎟 متن‌های تخفیف",
+        "🎟 Discount texts" if language == "en" else "🎟 متن‌های تخفیف",
         reply_markup=content_group_keyboard((
             "content_coupon_prompt", "content_coupon_cancelled", "content_coupon_invalid",
             "content_coupon_applied", "content_coupon_active", "content_coupon_expired",
-        )),
+        ), language),
     )
     await callback.answer()
 
@@ -454,14 +486,15 @@ async def show_payment_content_settings(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "💳 متن‌های پرداخت",
+        "💳 Payment texts" if language == "en" else "💳 متن‌های پرداخت",
         reply_markup=content_group_keyboard((
             "content_payment_unavailable", "content_payment_details_missing", "content_order_created",
             "content_order_failed", "content_receipt_cancelled", "content_receipt_unavailable",
             "content_receipt_forward_failed", "content_receipt_received", "content_order_not_found",
             "content_receipt_image_only",
-        )),
+        ), language),
     )
     await callback.answer()
 
@@ -478,19 +511,27 @@ async def choose_setting_language(callback: CallbackQuery, state: FSMContext):
         return
 
     _, _, _, language, key = callback.data.split("_", maxsplit=4)
-    label = PAYMENT_SETTING_LABELS.get(key)
+    interface_language = await get_user_language(callback.from_user.id)
+    label = setting_label(key, interface_language)
     if label is None:
         await callback.answer("تنظیمات نامعتبر است.", show_alert=True)
         return
     await state.set_state(AdminState.waiting_for_setting_value)
     await state.update_data(setting_key=key, setting_language=language)
     current_value = await get_editable_value(key, language)
-    await callback.message.answer(
-        f"متن فعلی «{label}» ({'فارسی' if language == 'fa' else 'English'}):\n\n"
-        f"{preview_text(current_value or '—')}\n\n"
-        "مقدار جدید را ارسال کنید (حداکثر ۴۰۰۰ کاراکتر):",
-        reply_markup=cancel_admin_keyboard(),
-    )
+    current_language = "Persian" if language == "fa" else "English"
+    if interface_language == "en":
+        prompt = (
+            f"Current {label} text ({current_language}):\n\n{preview_text(current_value or '—')}\n\n"
+            "Send the replacement text (up to 4,000 characters):"
+        )
+    else:
+        prompt = (
+            f"متن فعلی «{label}» ({'فارسی' if language == 'fa' else 'English'}):\n\n"
+            f"{preview_text(current_value or '—')}\n\n"
+            "مقدار جدید را ارسال کنید (حداکثر ۴۰۰۰ کاراکتر):"
+        )
+    await callback.message.answer(prompt, reply_markup=cancel_admin_keyboard(interface_language))
     await callback.answer()
 
 
@@ -501,7 +542,8 @@ async def choose_setting(callback: CallbackQuery):
         return
 
     key = callback.data.removeprefix("admin_setting_")
-    label = PAYMENT_SETTING_LABELS.get(key)
+    interface_language = await get_user_language(callback.from_user.id)
+    label = setting_label(key, interface_language)
     if label is None:
         await callback.answer("تنظیمات نامعتبر است.", show_alert=True)
         return
@@ -509,12 +551,13 @@ async def choose_setting(callback: CallbackQuery):
     is_localized = key.startswith("content_") or key.startswith("ui_")
     persian_value = await get_editable_value(key, "fa")
     english_value = await get_editable_value(key, "en") if is_localized else None
-    preview = f"📝 «{label}»\n\n🇮🇷 فارسی:\n{preview_text(persian_value or '—')}"
+    persian_heading = "Persian" if interface_language == "en" else "فارسی"
+    preview = f"📝 «{label}»\n\n🇮🇷 {persian_heading}:\n{preview_text(persian_value or '—')}"
     if english_value is not None:
         preview += f"\n\n🇬🇧 English:\n{preview_text(english_value)}"
     await callback.message.answer(
         preview,
-        reply_markup=language_choice_keyboard(key, allow_english=is_localized),
+        reply_markup=language_choice_keyboard(key, allow_english=is_localized, language=interface_language),
     )
     await callback.answer()
 
@@ -528,19 +571,23 @@ async def save_payment_setting_value(message: Message, state: FSMContext):
     key = data.get("setting_key")
     language = data.get("setting_language", "fa")
     value = message.text.strip()
+    interface_language = await get_user_language(message.from_user.id)
     if not key or not value:
-        await message.answer("مقدار نامعتبر است. دوباره تلاش کنید.")
+        await message.answer("Invalid value. Please try again." if interface_language == "en" else "مقدار نامعتبر است. دوباره تلاش کنید.")
         return
     if len(value) > 4000:
-        await message.answer("متن نباید بیشتر از ۴۰۰۰ کاراکتر باشد.")
+        await message.answer("Text must not exceed 4,000 characters." if interface_language == "en" else "متن نباید بیشتر از ۴۰۰۰ کاراکتر باشد.")
         return
 
     if not await save_editable_value(key, language, value):
-        await message.answer("تنظیمات نامعتبر است.")
+        await message.answer("Invalid setting." if interface_language == "en" else "تنظیمات نامعتبر است.")
         await state.clear()
         return
     await state.clear()
-    await message.answer("✅ تنظیمات ذخیره شد.", reply_markup=back_to_admin_keyboard())
+    await message.answer(
+        "✅ Settings saved." if interface_language == "en" else "✅ تنظیمات ذخیره شد.",
+        reply_markup=back_to_admin_keyboard(interface_language),
+    )
 
 
 @router.callback_query(F.data == "admin_stats")

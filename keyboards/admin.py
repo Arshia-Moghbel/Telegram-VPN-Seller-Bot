@@ -65,18 +65,18 @@ def admin_panel_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
     )
 
 
-def back_to_admin_keyboard() -> InlineKeyboardMarkup:
+def back_to_admin_keyboard(language: str = "fa") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="◀️ بازگشت به پنل", callback_data="admin_home")]
+            [InlineKeyboardButton(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")]
         ]
     )
 
 
-def cancel_admin_keyboard() -> InlineKeyboardMarkup:
+def cancel_admin_keyboard(language: str = "fa") -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="✖️ لغو و بازگشت", callback_data="admin_cancel_flow")]
+            [InlineKeyboardButton(text="✖️ Cancel and return" if language == "en" else "✖️ لغو و بازگشت", callback_data="admin_cancel_flow")]
         ]
     )
 
@@ -94,28 +94,63 @@ def payment_settings_keyboard() -> InlineKeyboardMarkup:
     )
 
 
-def content_settings_keyboard() -> InlineKeyboardMarkup:
+CONTENT_SETTING_LABELS = {
+    "content_welcome": "👋 پیام خوش‌آمد",
+    "content_blocked": "⛔ پیام مسدودی",
+    "content_servers": "🌍 متن سرورها",
+    "content_guides_menu": "📖 منوی آموزش",
+    "content_guide_android": "🤖 آموزش اندروید",
+    "content_guide_ios": "🍎 آموزش iPhone/iPad",
+    "content_guide_windows": "🪟 آموزش ویندوز",
+    "content_guide_macos": "💻 آموزش مک",
+    "content_guide_linux": "🐧 آموزش لینوکس",
+    "content_support": "📞 متن پشتیبانی",
+    "content_choose_plan": "🛒 متن خرید و پلن‌ها",
+    "content_coupons": "🎟 متن‌های تخفیف",
+    "content_payment": "💳 متن‌های پرداخت",
+}
+
+CONTENT_SETTING_LABELS_EN = {
+    "content_welcome": "👋 Welcome message",
+    "content_blocked": "⛔ Blocked message",
+    "content_servers": "🌍 Servers text",
+    "content_guides_menu": "📖 Guides menu",
+    "content_guide_android": "🤖 Android guide",
+    "content_guide_ios": "🍎 iPhone/iPad guide",
+    "content_guide_windows": "🪟 Windows guide",
+    "content_guide_macos": "💻 macOS guide",
+    "content_guide_linux": "🐧 Linux guide",
+    "content_support": "📞 Support text",
+    "content_choose_plan": "🛒 Purchase and plans text",
+    "content_coupons": "🎟 Discount texts",
+    "content_payment": "💳 Payment texts",
+}
+
+
+def content_settings_keyboard(language: str = "fa") -> InlineKeyboardMarkup:
+    labels = CONTENT_SETTING_LABELS_EN if language == "en" else CONTENT_SETTING_LABELS
+    back = "◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل"
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="👋 پیام خوش‌آمد", callback_data="admin_setting_content_welcome")],
-            [InlineKeyboardButton(text="⛔ پیام مسدودی", callback_data="admin_setting_content_blocked")],
-            [InlineKeyboardButton(text="🌍 متن سرورها", callback_data="admin_setting_content_servers")],
-            [InlineKeyboardButton(text="📖 منوی آموزش", callback_data="admin_setting_content_guides_menu")],
-            [InlineKeyboardButton(text="🤖 آموزش اندروید", callback_data="admin_setting_content_guide_android")],
-            [InlineKeyboardButton(text="🍎 آموزش iPhone/iPad", callback_data="admin_setting_content_guide_ios")],
-            [InlineKeyboardButton(text="🪟 آموزش ویندوز", callback_data="admin_setting_content_guide_windows")],
-            [InlineKeyboardButton(text="💻 آموزش مک", callback_data="admin_setting_content_guide_macos")],
-            [InlineKeyboardButton(text="🐧 آموزش لینوکس", callback_data="admin_setting_content_guide_linux")],
-            [InlineKeyboardButton(text="📞 متن پشتیبانی", callback_data="admin_setting_content_support")],
-            [InlineKeyboardButton(text="🛒 متن خرید و پلن‌ها", callback_data="admin_setting_content_choose_plan")],
-            [InlineKeyboardButton(text="🎟 متن‌های تخفیف", callback_data="admin_content_coupons")],
-            [InlineKeyboardButton(text="💳 متن‌های پرداخت", callback_data="admin_content_payment")],
-            [InlineKeyboardButton(text="◀️ بازگشت به پنل", callback_data="admin_home")],
+            [InlineKeyboardButton(text=labels["content_welcome"], callback_data="admin_setting_content_welcome")],
+            [InlineKeyboardButton(text=labels["content_blocked"], callback_data="admin_setting_content_blocked")],
+            [InlineKeyboardButton(text=labels["content_servers"], callback_data="admin_setting_content_servers")],
+            [InlineKeyboardButton(text=labels["content_guides_menu"], callback_data="admin_setting_content_guides_menu")],
+            [InlineKeyboardButton(text=labels["content_guide_android"], callback_data="admin_setting_content_guide_android")],
+            [InlineKeyboardButton(text=labels["content_guide_ios"], callback_data="admin_setting_content_guide_ios")],
+            [InlineKeyboardButton(text=labels["content_guide_windows"], callback_data="admin_setting_content_guide_windows")],
+            [InlineKeyboardButton(text=labels["content_guide_macos"], callback_data="admin_setting_content_guide_macos")],
+            [InlineKeyboardButton(text=labels["content_guide_linux"], callback_data="admin_setting_content_guide_linux")],
+            [InlineKeyboardButton(text=labels["content_support"], callback_data="admin_setting_content_support")],
+            [InlineKeyboardButton(text=labels["content_choose_plan"], callback_data="admin_setting_content_choose_plan")],
+            [InlineKeyboardButton(text=labels["content_coupons"], callback_data="admin_content_coupons")],
+            [InlineKeyboardButton(text=labels["content_payment"], callback_data="admin_content_payment")],
+            [InlineKeyboardButton(text=back, callback_data="admin_home")],
         ]
     )
 
 
-def content_group_keyboard(keys: tuple[str, ...]) -> InlineKeyboardMarkup:
+def content_group_keyboard(keys: tuple[str, ...], language: str = "fa") -> InlineKeyboardMarkup:
     labels = {
         "content_support_unavailable": "پشتیبانی تنظیم نشده",
         "content_no_plans": "پلنی موجود نیست",
@@ -136,10 +171,22 @@ def content_group_keyboard(keys: tuple[str, ...]) -> InlineKeyboardMarkup:
         "content_order_not_found": "سفارش پیدا نشد",
         "content_receipt_image_only": "درخواست تصویر رسید",
     }
+    labels_en = {
+        "content_support_unavailable": "Support not configured", "content_no_plans": "No plans available",
+        "content_coupon_prompt": "Coupon code prompt", "content_coupon_cancelled": "Coupon cancelled",
+        "content_coupon_invalid": "Invalid coupon", "content_coupon_applied": "Coupon applied",
+        "content_coupon_active": "Active coupon display", "content_coupon_expired": "Coupon expired",
+        "content_payment_unavailable": "Payments unavailable", "content_payment_details_missing": "Card details missing",
+        "content_order_created": "Order created", "content_order_failed": "Order creation failed",
+        "content_receipt_cancelled": "Receipt upload cancelled", "content_receipt_unavailable": "Receipt unavailable",
+        "content_receipt_forward_failed": "Receipt forwarding failed", "content_receipt_received": "Receipt received",
+        "content_order_not_found": "Order not found", "content_receipt_image_only": "Receipt image prompt",
+    }
+    selected_labels = labels_en if language == "en" else labels
     builder = InlineKeyboardBuilder()
     for key in keys:
-        builder.button(text=labels[key], callback_data=f"admin_setting_{key}")
-    builder.button(text="◀️ بازگشت به متن‌ها", callback_data="admin_content")
+        builder.button(text=selected_labels[key], callback_data=f"admin_setting_{key}")
+    builder.button(text="◀️ Back to texts" if language == "en" else "◀️ بازگشت به متن‌ها", callback_data="admin_content")
     builder.adjust(1)
     return builder.as_markup()
 
@@ -161,11 +208,13 @@ def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
     return builder.as_markup()
 
 
-def language_choice_keyboard(key: str, allow_english: bool = True) -> InlineKeyboardMarkup:
-    rows = [[InlineKeyboardButton(text="🇮🇷 ویرایش فارسی", callback_data=f"admin_setting_language_fa_{key}")]]
+def language_choice_keyboard(key: str, allow_english: bool = True, language: str = "fa") -> InlineKeyboardMarkup:
+    persian_text = "🇮🇷 Edit Persian" if language == "en" else "🇮🇷 ویرایش فارسی"
+    back = "◀️ Back to texts" if language == "en" else "◀️ بازگشت به متن‌ها"
+    rows = [[InlineKeyboardButton(text=persian_text, callback_data=f"admin_setting_language_fa_{key}")]]
     if allow_english:
         rows.append([InlineKeyboardButton(text="🇬🇧 Edit English", callback_data=f"admin_setting_language_en_{key}")])
-    rows.append([InlineKeyboardButton(text="◀️ بازگشت به متن‌ها", callback_data="admin_content")])
+    rows.append([InlineKeyboardButton(text=back, callback_data="admin_content")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
