@@ -81,15 +81,20 @@ def cancel_admin_keyboard(language: str = "fa") -> InlineKeyboardMarkup:
     )
 
 
-def payment_settings_keyboard() -> InlineKeyboardMarkup:
+def payment_settings_keyboard(language: str = "fa") -> InlineKeyboardMarkup:
+    labels = (
+        ("💳 Card number", "👤 Account holder", "🏦 Bank", "🔖 Payment reference", "💬 Support", "◀️ Back to admin")
+        if language == "en"
+        else ("💳 شماره کارت", "👤 نام صاحب حساب", "🏦 بانک", "🔖 شناسه پرداخت", "💬 پشتیبانی", "◀️ بازگشت به پنل")
+    )
     return InlineKeyboardMarkup(
         inline_keyboard=[
-            [InlineKeyboardButton(text="💳 شماره کارت", callback_data="admin_setting_payment_card")],
-            [InlineKeyboardButton(text="👤 نام صاحب حساب", callback_data="admin_setting_card_owner")],
-            [InlineKeyboardButton(text="🏦 بانک", callback_data="admin_setting_payment_bank")],
-            [InlineKeyboardButton(text="🔖 شناسه پرداخت", callback_data="admin_setting_payment_reference")],
-            [InlineKeyboardButton(text="💬 پشتیبانی", callback_data="admin_setting_support_username")],
-            [InlineKeyboardButton(text="◀️ بازگشت به پنل", callback_data="admin_home")],
+            [InlineKeyboardButton(text=labels[0], callback_data="admin_setting_payment_card")],
+            [InlineKeyboardButton(text=labels[1], callback_data="admin_setting_card_owner")],
+            [InlineKeyboardButton(text=labels[2], callback_data="admin_setting_payment_bank")],
+            [InlineKeyboardButton(text=labels[3], callback_data="admin_setting_payment_reference")],
+            [InlineKeyboardButton(text=labels[4], callback_data="admin_setting_support_username")],
+            [InlineKeyboardButton(text=labels[5], callback_data="admin_home")],
         ]
     )
 
@@ -191,7 +196,7 @@ def content_group_keyboard(keys: tuple[str, ...], language: str = "fa") -> Inlin
     return builder.as_markup()
 
 
-def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
+def button_settings_keyboard(labels: dict[str, str], language: str = "fa") -> InlineKeyboardMarkup:
     keys = (
         "ui_public_buy", "ui_public_servers", "ui_public_guides", "ui_public_support",
         "ui_coupon_enter", "ui_guide_android", "ui_guide_ios", "ui_guide_windows",
@@ -203,7 +208,7 @@ def button_settings_keyboard(labels: dict[str, str]) -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for key in keys:
         builder.button(text=labels[key], callback_data=f"admin_setting_{key}")
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
@@ -222,7 +227,7 @@ def language_choice_keyboard(key: str, allow_english: bool = True, language: str
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def public_options_keyboard(labels: dict[str, str], enabled: dict[str, bool]) -> InlineKeyboardMarkup:
+def public_options_keyboard(labels: dict[str, str], enabled: dict[str, bool], language: str = "fa") -> InlineKeyboardMarkup:
     option_keys = (
         "ui_public_buy", "ui_public_servers", "ui_public_guides", "ui_public_support",
         "ui_guide_android", "ui_guide_ios", "ui_guide_windows", "ui_guide_macos", "ui_guide_linux",
@@ -231,78 +236,78 @@ def public_options_keyboard(labels: dict[str, str], enabled: dict[str, bool]) ->
     for key in option_keys:
         status = "✅" if enabled.get(key, True) else "⛔️"
         builder.button(text=f"{status} {labels[key]}", callback_data=f"admin_menu_toggle_{key}")
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
 
-def coupons_keyboard(coupons) -> InlineKeyboardMarkup:
+def coupons_keyboard(coupons, language: str = "fa") -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    builder.button(text="➕ افزودن کد تخفیف", callback_data="coupon_add")
+    builder.button(text="➕ Add discount code" if language == "en" else "➕ افزودن کد تخفیف", callback_data="coupon_add")
     for coupon in coupons:
         status = "✅" if coupon.is_active else "⛔️"
-        kind = "٪" if coupon.discount_type == "percent" else "تومان"
+        kind = "%" if coupon.discount_type == "percent" else ("tomans" if language == "en" else "تومان")
         limit = str(coupon.max_uses) if coupon.max_uses is not None else "∞"
         builder.button(
             text=f"{status} {coupon.code} — {coupon.value}{kind} ({coupon.uses_count}/{limit})",
             callback_data=f"coupon_toggle_{coupon.id}",
         )
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
 
-def users_keyboard(users) -> InlineKeyboardMarkup:
+def users_keyboard(users, language: str = "fa") -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for user in users:
-        username = f"@{user.username}" if user.username else "بدون نام کاربری"
+        username = f"@{user.username}" if user.username else ("No username" if language == "en" else "بدون نام کاربری")
         status = "🚫" if user.is_blocked else "✅"
         builder.button(
             text=f"{status} {user.telegram_id} — {username}",
             callback_data=f"admin_user_{user.id}",
         )
-    builder.button(text="🔎 جستجوی کاربر", callback_data="admin_users_search")
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="🔎 Search users" if language == "en" else "🔎 جستجوی کاربر", callback_data="admin_users_search")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
 
-def user_details_keyboard(user_id: int, is_blocked: bool) -> InlineKeyboardMarkup:
-    action_text = "✅ آزاد کردن" if is_blocked else "🚫 مسدود کردن"
+def user_details_keyboard(user_id: int, is_blocked: bool, language: str = "fa") -> InlineKeyboardMarkup:
+    action_text = ("✅ Unblock" if is_blocked else "🚫 Block") if language == "en" else ("✅ آزاد کردن" if is_blocked else "🚫 مسدود کردن")
     action = "unblock" if is_blocked else "block"
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [InlineKeyboardButton(text=action_text, callback_data=f"admin_user_{action}_{user_id}")],
-            [InlineKeyboardButton(text="🧾 سوابق خرید", callback_data=f"admin_user_orders_{user_id}")],
-            [InlineKeyboardButton(text="◀️ بازگشت به پنل", callback_data="admin_home")],
+            [InlineKeyboardButton(text="🧾 Purchase history" if language == "en" else "🧾 سوابق خرید", callback_data=f"admin_user_orders_{user_id}")],
+            [InlineKeyboardButton(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")],
         ]
     )
 
 
-def orders_keyboard(orders) -> InlineKeyboardMarkup:
+def orders_keyboard(orders, language: str = "fa") -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
     for order in orders:
         builder.button(
-            text=f"#{order.id} — {order.plan.name} — {order.price:,} تومان",
+            text=f"#{order.id} — {order.plan.name} — {order.price:,} {'tomans' if language == 'en' else 'تومان'}",
             callback_data=f"admin_order_{order.id}",
         )
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
 
-def plans_management_keyboard():
+def plans_management_keyboard(language: str = "fa"):
     builder = InlineKeyboardBuilder()
-    builder.button(text="➕ افزودن پلن", callback_data="plan_add")
-    builder.button(text="📋 فهرست پلن‌ها", callback_data="plan_list")
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="➕ Add plan" if language == "en" else "➕ افزودن پلن", callback_data="plan_add")
+    builder.button(text="📋 Plan list" if language == "en" else "📋 فهرست پلن‌ها", callback_data="plan_list")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 
 
-def servers_keyboard(servers) -> InlineKeyboardMarkup:
+def servers_keyboard(servers, language: str = "fa") -> InlineKeyboardMarkup:
     builder = InlineKeyboardBuilder()
-    builder.button(text="➕ افزودن سرور", callback_data="server_add")
+    builder.button(text="➕ Add server" if language == "en" else "➕ افزودن سرور", callback_data="server_add")
     for server in servers:
         state = "✅" if server.is_active else "⛔️"
         capacity = str(server.max_accounts) if server.max_accounts is not None else "∞"
@@ -310,7 +315,7 @@ def servers_keyboard(servers) -> InlineKeyboardMarkup:
             text=f"{state} {server.name} — {server.location or '—'} ({capacity})",
             callback_data="admin_servers",
         )
-    builder.button(text="◀️ بازگشت به پنل", callback_data="admin_home")
+    builder.button(text="◀️ Back to admin" if language == "en" else "◀️ بازگشت به پنل", callback_data="admin_home")
     builder.adjust(1)
     return builder.as_markup()
 

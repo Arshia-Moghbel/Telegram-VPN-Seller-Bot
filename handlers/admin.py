@@ -173,7 +173,8 @@ def plan_text(plan: Plan) -> str:
 @router.message(AdminFilter(), StateFilter("*"), F.text.casefold().in_({"cancel", "لغو"}))
 async def cancel_admin_flow(message: Message, state: FSMContext):
     await state.clear()
-    await message.answer("✅ عملیات لغو شد.", reply_markup=back_to_admin_keyboard())
+    language = await get_user_language(message.from_user.id)
+    await message.answer("✅ Operation cancelled." if language == "en" else "✅ عملیات لغو شد.", reply_markup=back_to_admin_keyboard(language))
 
 
 @router.callback_query(F.data == "admin_cancel_flow")
@@ -187,7 +188,7 @@ async def cancel_admin_flow_button(callback: CallbackQuery, state: FSMContext):
         "🛠 Admin panel" if language == "en" else "🛠 پنل مدیریت",
         reply_markup=admin_panel_keyboard(await get_ui_labels(language)),
     )
-    await callback.answer("عملیات لغو شد.")
+    await callback.answer("Operation cancelled." if language == "en" else "عملیات لغو شد.")
 
 
 @router.message(Command("admin"))
@@ -223,10 +224,8 @@ async def open_plans_management(callback: CallbackQuery):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
 
-    await callback.message.edit_text(
-        "📦 مدیریت پلن‌ها",
-        reply_markup=plans_management_keyboard(),
-    )
+    language = await get_user_language(callback.from_user.id)
+    await callback.message.edit_text("📦 Manage plans" if language == "en" else "📦 مدیریت پلن‌ها", reply_markup=plans_management_keyboard(language))
     await callback.answer()
 
 
@@ -237,14 +236,27 @@ async def show_payment_settings(callback: CallbackQuery):
         return
 
     payment_settings = await get_payment_settings()
+    language = await get_user_language(callback.from_user.id)
+    if language == "en":
+        text = (
+            "💳 Payment settings\n\n"
+            f"Card number: {payment_settings['payment_card'] or '—'}\n"
+            f"Account holder: {payment_settings['card_owner'] or '—'}\n"
+            f"Bank: {payment_settings['payment_bank'] or '—'}\n"
+            f"Payment reference: {payment_settings['payment_reference'] or '—'}\n"
+            f"Support: {payment_settings['support_username'] or '—'}"
+        )
+    else:
+        text = (
+            "💳 تنظیمات پرداخت\n\n"
+            f"شماره کارت: {payment_settings['payment_card'] or '—'}\n"
+            f"نام صاحب حساب: {payment_settings['card_owner'] or '—'}\n"
+            f"بانک: {payment_settings['payment_bank'] or '—'}\n"
+            f"شناسه پرداخت: {payment_settings['payment_reference'] or '—'}\n"
+            f"پشتیبانی: {payment_settings['support_username'] or '—'}"
+        )
     await callback.message.edit_text(
-        "💳 تنظیمات پرداخت\n\n"
-        f"شماره کارت: {payment_settings['payment_card'] or '—'}\n"
-        f"نام صاحب حساب: {payment_settings['card_owner'] or '—'}\n"
-        f"بانک: {payment_settings['payment_bank'] or '—'}\n"
-        f"شناسه پرداخت: {payment_settings['payment_reference'] or '—'}\n"
-        f"پشتیبانی: {payment_settings['support_username'] or '—'}",
-        reply_markup=payment_settings_keyboard(),
+        text, reply_markup=payment_settings_keyboard(language),
     )
     await callback.answer()
 
@@ -254,10 +266,12 @@ async def show_button_settings(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
-    labels = await get_ui_labels(await get_user_language(callback.from_user.id))
+    language = await get_user_language(callback.from_user.id)
+    labels = await get_ui_labels(language)
     await callback.message.edit_text(
-        "🔘 تنظیم دکمه‌ها\n\nهر دکمه را انتخاب کنید؛ سپس متن فعلی فارسی و انگلیسی را می‌بینید و زبانِ موردنظر را ویرایش می‌کنید.",
-        reply_markup=button_settings_keyboard(labels),
+        "🔘 Button settings\n\nSelect a button to preview both its Persian and English text, then choose the language to edit."
+        if language == "en" else "🔘 تنظیم دکمه‌ها\n\nهر دکمه را انتخاب کنید؛ سپس متن فعلی فارسی و انگلیسی را می‌بینید و زبانِ موردنظر را ویرایش می‌کنید.",
+        reply_markup=button_settings_keyboard(labels, language),
     )
     await callback.answer()
 
@@ -267,12 +281,14 @@ async def show_public_menu_options(callback: CallbackQuery):
     if not is_admin(callback.from_user.id):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "🧩 گزینه‌های منو\n\nروی هر گزینه بزنید تا فعال/غیرفعال شود. "
-        "گزینه‌های غیرفعال از منوی کاربران پنهان می‌شوند؛ با /start منوی تازه را می‌گیرند.",
+        "🧩 Menu options\n\nSelect an option to enable or disable it. Disabled options are hidden from user menus; users receive the new menu with /start."
+        if language == "en" else "🧩 گزینه‌های منو\n\nروی هر گزینه بزنید تا فعال/غیرفعال شود. گزینه‌های غیرفعال از منوی کاربران پنهان می‌شوند؛ با /start منوی تازه را می‌گیرند.",
         reply_markup=public_options_keyboard(
-            await get_ui_labels(await get_user_language(callback.from_user.id)),
+            await get_ui_labels(language),
             await get_public_option_states(),
+            language,
         ),
     )
     await callback.answer()
@@ -288,13 +304,15 @@ async def toggle_public_menu_option(callback: CallbackQuery):
     if enabled is None:
         await callback.answer("گزینه نامعتبر است.", show_alert=True)
         return
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_reply_markup(
         reply_markup=public_options_keyboard(
-            await get_ui_labels(await get_user_language(callback.from_user.id)),
+            await get_ui_labels(language),
             await get_public_option_states(),
+            language,
         )
     )
-    await callback.answer("فعال شد." if enabled else "غیرفعال شد.")
+    await callback.answer(("Enabled." if enabled else "Disabled.") if language == "en" else ("فعال شد." if enabled else "غیرفعال شد."))
 
 
 @router.callback_query(F.data == "admin_coupons")
@@ -303,9 +321,10 @@ async def show_coupons(callback: CallbackQuery):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
     coupons = await get_coupons()
+    language = await get_user_language(callback.from_user.id)
     await callback.message.edit_text(
-        "🎟 کدهای تخفیف\n\nبرای غیرفعال/فعال‌کردن یک کد، روی آن بزنید.",
-        reply_markup=coupons_keyboard(coupons),
+        "🎟 Discount codes\n\nSelect a code to enable or disable it." if language == "en" else "🎟 کدهای تخفیف\n\nبرای غیرفعال/فعال‌کردن یک کد، روی آن بزنید.",
+        reply_markup=coupons_keyboard(coupons, language),
     )
     await callback.answer()
 
@@ -316,9 +335,10 @@ async def show_servers_management(callback: CallbackQuery):
         await callback.answer("دسترسی ندارید.", show_alert=True)
         return
     servers = await get_servers()
-    text = "🌐 مدیریت سرورها\n\n"
-    text += "هنوز سروری ثبت نشده است." if not servers else "انتخاب خودکار بر اساس ظرفیت و اولویت انجام می‌شود."
-    await callback.message.edit_text(text, reply_markup=servers_keyboard(servers))
+    language = await get_user_language(callback.from_user.id)
+    text = "🌐 Server management\n\n" if language == "en" else "🌐 مدیریت سرورها\n\n"
+    text += ("No servers are registered yet." if not servers else "Automatic selection uses capacity and priority.") if language == "en" else ("هنوز سروری ثبت نشده است." if not servers else "انتخاب خودکار بر اساس ظرفیت و اولویت انجام می‌شود.")
+    await callback.message.edit_text(text, reply_markup=servers_keyboard(servers, language))
     await callback.answer()
 
 
@@ -445,8 +465,9 @@ async def change_coupon_status(callback: CallbackQuery):
         await callback.answer("کد پیدا نشد.", show_alert=True)
         return
     coupons = await get_coupons()
-    await callback.message.edit_text("🎟 کدهای تخفیف", reply_markup=coupons_keyboard(coupons))
-    await callback.answer("وضعیت کد تغییر کرد.")
+    language = await get_user_language(callback.from_user.id)
+    await callback.message.edit_text("🎟 Discount codes" if language == "en" else "🎟 کدهای تخفیف", reply_markup=coupons_keyboard(coupons, language))
+    await callback.answer("Code status changed." if language == "en" else "وضعیت کد تغییر کرد.")
 
 
 @router.callback_query(F.data == "admin_content")
@@ -559,7 +580,7 @@ async def reset_setting_to_default(callback: CallbackQuery, state: FSMContext):
     if interface_language == "en":
         text = (
             f"♻️ Restored the {language_name} default for {label}.\n\n"
-            f"Current default:\n{preview_text(restored_value or '—')}"
+            f"Current {language_name} default:\n{preview_text(restored_value or '—')}"
         )
     else:
         text = (
@@ -632,15 +653,18 @@ async def show_admin_stats(callback: CallbackQuery):
         return
 
     stats = await get_dashboard_stats()
-    await callback.message.edit_text(
-        "📊 آمار\n\n"
-        f"👥 تعداد کاربران: {stats['total_users']:,}\n"
-        f"📑 سفارش‌های امروز: {stats['today_orders']:,}\n"
-        f"💰 فروش امروز: {stats['today_sales']:,} تومان\n"
-        f"💵 کل فروش: {stats['total_sales']:,} تومان\n"
-        f"⏳ پرداخت‌های معلق: {stats['pending_payments']:,}",
-        reply_markup=back_to_admin_keyboard(),
+    language = await get_user_language(callback.from_user.id)
+    text = (
+        "📊 Statistics\n\n"
+        f"👥 Users: {stats['total_users']:,}\n📑 Orders today: {stats['today_orders']:,}\n"
+        f"💰 Sales today: {stats['today_sales']:,} tomans\n💵 Total sales: {stats['total_sales']:,} tomans\n"
+        f"⏳ Pending payments: {stats['pending_payments']:,}"
+        if language == "en" else "📊 آمار\n\n"
+        f"👥 تعداد کاربران: {stats['total_users']:,}\n📑 سفارش‌های امروز: {stats['today_orders']:,}\n"
+        f"💰 فروش امروز: {stats['today_sales']:,} تومان\n💵 کل فروش: {stats['total_sales']:,} تومان\n"
+        f"⏳ پرداخت‌های معلق: {stats['pending_payments']:,}"
     )
+    await callback.message.edit_text(text, reply_markup=back_to_admin_keyboard(language))
     await callback.answer()
 
 
@@ -651,10 +675,11 @@ async def show_orders(callback: CallbackQuery):
         return
 
     orders = await get_recent_orders()
+    language = await get_user_language(callback.from_user.id)
     if not orders:
-        await callback.message.edit_text("📑 هنوز سفارشی ثبت نشده است.", reply_markup=back_to_admin_keyboard())
+        await callback.message.edit_text("📑 No orders have been created yet." if language == "en" else "📑 هنوز سفارشی ثبت نشده است.", reply_markup=back_to_admin_keyboard(language))
     else:
-        await callback.message.edit_text("📑 آخرین سفارش‌ها:", reply_markup=orders_keyboard(orders))
+        await callback.message.edit_text("📑 Recent orders:" if language == "en" else "📑 آخرین سفارش‌ها:", reply_markup=orders_keyboard(orders, language))
     await callback.answer()
 
 
@@ -671,14 +696,16 @@ async def show_order_details(callback: CallbackQuery):
         return
 
     username = f"@{order.user.username}" if order.user.username else "—"
+    language = await get_user_language(callback.from_user.id)
+    text = (
+        f"📑 Order #{order.id}\n\n👤 User: {order.user.telegram_id} ({username})\n📦 Plan: {order.plan.name}\n"
+        f"💰 Amount: {order.price:,} tomans\n⚙️ Status: {order.status}\n📅 Created: {order.created_at:%Y-%m-%d %H:%M}"
+        if language == "en" else
+        f"📑 سفارش #{order.id}\n\n👤 کاربر: {order.user.telegram_id} ({username})\n📦 پلن: {order.plan.name}\n"
+        f"💰 مبلغ: {order.price:,} تومان\n⚙️ وضعیت: {order.status}\n📅 زمان: {order.created_at:%Y-%m-%d %H:%M}"
+    )
     await callback.message.edit_text(
-        f"📑 سفارش #{order.id}\n\n"
-        f"👤 کاربر: {order.user.telegram_id} ({username})\n"
-        f"📦 پلن: {order.plan.name}\n"
-        f"💰 مبلغ: {order.price:,} تومان\n"
-        f"⚙️ وضعیت: {order.status}\n"
-        f"📅 زمان: {order.created_at:%Y-%m-%d %H:%M}",
-        reply_markup=back_to_admin_keyboard(),
+        text, reply_markup=back_to_admin_keyboard(language),
     )
     await callback.answer()
 
@@ -690,17 +717,18 @@ async def show_users(callback: CallbackQuery):
         return
 
     users = await get_users()
+    language = await get_user_language(callback.from_user.id)
     if not users:
         await callback.message.edit_text(
-            "👥 هنوز کاربری ثبت نشده است.",
-            reply_markup=back_to_admin_keyboard(),
+            "👥 No users have registered yet." if language == "en" else "👥 هنوز کاربری ثبت نشده است.",
+            reply_markup=back_to_admin_keyboard(language),
         )
         await callback.answer()
         return
 
     await callback.message.edit_text(
-        "👥 کاربران اخیر:\n\nبرای مشاهدهٔ جزئیات، یک کاربر را انتخاب کنید.",
-        reply_markup=users_keyboard(users),
+        "👥 Recent users:\n\nSelect a user to view details." if language == "en" else "👥 کاربران اخیر:\n\nبرای مشاهدهٔ جزئیات، یک کاربر را انتخاب کنید.",
+        reply_markup=users_keyboard(users, language),
     )
     await callback.answer()
 
@@ -712,9 +740,8 @@ async def request_user_search(callback: CallbackQuery, state: FSMContext):
         return
 
     await state.set_state(AdminState.waiting_for_user_query)
-    await callback.message.answer(
-        "شناسه تلگرام یا نام کاربری کاربر را ارسال کنید:", reply_markup=cancel_admin_keyboard()
-    )
+    language = await get_user_language(callback.from_user.id)
+    await callback.message.answer("Send the user's Telegram ID or username:" if language == "en" else "شناسه تلگرام یا نام کاربری کاربر را ارسال کنید:", reply_markup=cancel_admin_keyboard(language))
     await callback.answer()
 
 
@@ -724,11 +751,12 @@ async def search_users(message: Message, state: FSMContext):
         return
 
     users = await find_users(message.text)
+    language = await get_user_language(message.from_user.id)
     await state.clear()
     if not users:
-        await message.answer("کاربری پیدا نشد.", reply_markup=back_to_admin_keyboard())
+        await message.answer("No users found." if language == "en" else "کاربری پیدا نشد.", reply_markup=back_to_admin_keyboard(language))
         return
-    await message.answer("👥 نتیجهٔ جستجو:", reply_markup=users_keyboard(users))
+    await message.answer("👥 Search results:" if language == "en" else "👥 نتیجهٔ جستجو:", reply_markup=users_keyboard(users, language))
 
 
 @router.callback_query(F.data.startswith("admin_user_orders_"))
@@ -739,10 +767,11 @@ async def show_user_orders(callback: CallbackQuery):
 
     user_id = int(callback.data.removeprefix("admin_user_orders_"))
     orders = await get_user_orders(user_id)
+    language = await get_user_language(callback.from_user.id)
     if not orders:
-        await callback.message.edit_text("🧾 این کاربر هنوز سفارشی ندارد.", reply_markup=back_to_admin_keyboard())
+        await callback.message.edit_text("🧾 This user has no orders yet." if language == "en" else "🧾 این کاربر هنوز سفارشی ندارد.", reply_markup=back_to_admin_keyboard(language))
     else:
-        await callback.message.edit_text("🧾 سوابق خرید کاربر:", reply_markup=orders_keyboard(orders))
+        await callback.message.edit_text("🧾 User purchase history:" if language == "en" else "🧾 سوابق خرید کاربر:", reply_markup=orders_keyboard(orders, language))
     await callback.answer()
 
 

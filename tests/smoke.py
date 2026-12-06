@@ -17,6 +17,7 @@ async def main() -> None:
         from database.models import Plan, User
         from db import async_session, create_db, engine
         from handlers.start import welcome_heading
+        from keyboards.admin import payment_settings_keyboard
         from models.order_status import OrderStatus
         from services.admin_service import (
             get_content_settings,
@@ -59,6 +60,7 @@ async def main() -> None:
         assert not (await get_public_option_states())["ui_guide_linux"]
         assert welcome_heading(SimpleNamespace(full_name="Ada Lovelace", username="ada"), "en") == "Hello Ada Lovelace 👋\n\n"
         assert welcome_heading(SimpleNamespace(full_name="آدا", username="ada"), "fa") == "سلام آدا، خوش آمدید 👋\n\n"
+        assert payment_settings_keyboard("en").inline_keyboard[0][0].text == "💳 Card number"
 
         await create_coupon("SAVE10", "percent", 10, 1)
         order = await create_order(10, plan_id, "save10")
